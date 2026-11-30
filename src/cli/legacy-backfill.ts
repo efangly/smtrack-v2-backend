@@ -1,21 +1,22 @@
 /**
- * Legacy sync ขั้นที่ 2 (ADR-0007): backfill metadata ทั้งหมดจาก DB ของระบบเดิม
+ * ย้าย metadata จาก DB ของ smtrack-device-service เข้า v2: Devices, Probes, Configs, Repairs, Warranties
+ * ไม่ย้าย log และ notification
  *
  *   SOURCE_DATABASE_URL=postgresql://readonly@legacy/smtrack_device node dist/cli/legacy-backfill
  *
- * อ่านแต่ละแถวแล้วส่งเข้า LegacySyncService ตัวเดียวกับ consumer — backfill คือการ "replay snapshot"
- * จึงไม่มีตรรกะแปลงซ้ำสองที่ และรันซ้ำได้ (LWW ตาม updateAt ข้ามแถวที่ apply ไปแล้ว)
- * ต้องรันหลัง `npm run legacy-sync:setup` (queue เริ่มเก็บ message) และก่อนเปิด LEGACY_SYNC_ENABLED
+ * อ่านแต่ละแถวแล้วส่งเข้า LegacySyncService ตัวเดียวกับ consumer จึงไม่มีตรรกะแปลงซ้ำสองที่
+ * ขั้นตอนและข้อจำกัด: scripts/migrate-legacy/README.md
+ * ⚠️ ห้ามใช้ร่วมกับ relay (ADR-0008) เพราะ LWW ใช้นาฬิกาคนละชุด
  *
- * LogDays ไม่อยู่ในนี้ — copy ด้วย SQL ตาม scripts/migrate-legacy/README.md (unique index กันซ้ำให้แล้ว)
- * exit code: 0 = ครบ, 1 = มีแถวที่ apply ไม่ได้ (ดู log แล้วรันซ้ำได้)
+ * exit code: 0 = ครบ, 1 = มีแถวที่ apply ไม่ได้ (ดู log แล้วรันซ้ำได้), 2 = ใช้ผิด
  */
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { Logger } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Pool, types } from 'pg';
 import { LegacyBackfillCliModule } from './legacy-backfill.module';
 import { LegacySyncService, SyncOutcome } from '../legacy-sync/legacy-sync.service';
+import { readSourceRow } from '../legacy-sync/legacy-source-row';
 import { validatePayload } from '../consumer/validate-payload.util';
 import {
   LegacyConfigDto,
@@ -69,7 +70,13 @@ async function main(): Promise<number> {
     return 2;
   }
 
-  const source = new Pool({ connectionString: sourceUrl });
+  // ค่า `timestamp without time zone` ต้องไม่ถูกแปลงตาม timezone ของเครื่องที่รัน (ค่า default ของ pg)
+  types.setTypeParser(types.builtins.TIMESTAMP, (value) => new Date(`${value.replace(' ', 'T')}Z`));
+  // ทุก transaction ของฝั่งต้นทางเป็น read-only กันการเขียนโดยไม่ตั้งใจแม้ใช้ user ที่มีสิทธิ์
+  const source = new Pool({
+    connectionString: sourceUrl,
+    options: '-c default_transaction_read_only=on',
+  });
   const app = await NestFactory.createApplicationContext(LegacyBackfillCliModule, {
     logger: ['log', 'warn', 'error'],
   });
@@ -87,7 +94,7 @@ async function main(): Promise<number> {
       const { rows } = await source.query(`SELECT * FROM "${step.table}" ORDER BY ${step.orderBy}`);
       for (const row of rows) {
         try {
-          const dto = await validatePayload(step.dto, row);
+          const dto = await validatePayload(step.dto, readSourceRow(row));
           counts[await step.apply(sync, dto)] += 1;
         } catch (err) {
           counts.failed += 1;

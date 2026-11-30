@@ -76,14 +76,33 @@ describe('NotificationConsumerController', () => {
       ctx(),
     );
 
-    expect(notification.create).toHaveBeenCalledWith({
-      serial: 'SN-1',
-      message: 'PROBE1/DOOR1/ON',
-      detail: 'PROBE1: The door has been open for more than 15 minutes.',
-      probe: '1',
-    });
+    expect(notification.create).toHaveBeenCalledWith(
+      {
+        serial: 'SN-1',
+        message: 'PROBE1/DOOR1/ON',
+        detail: 'PROBE1: The door has been open for more than 15 minutes.',
+        probe: '1',
+      },
+      { sourceId: undefined, createAt: '2026-08-01T00:00:00.000+07:00' },
+    );
     expect(ack).toHaveBeenCalled();
     expect(nack).not.toHaveBeenCalled();
+  });
+
+  it('ส่ง sourceId และเวลาต้นทาง (เวลาไทยที่แปะ Z) ให้ service ใช้กันซ้ำ', async () => {
+    await controller.handleDeviceNotification(
+      {
+        serial: 'SN-1',
+        message: 'AC/OFF',
+        sourceId: 'legacy-uuid',
+        createAt: '2026-08-01T10:00:00.000Z',
+      },
+      ctx(),
+    );
+    expect(notification.create).toHaveBeenCalledWith(expect.anything(), {
+      sourceId: 'legacy-uuid',
+      createAt: '2026-08-01T10:00:00.000+07:00',
+    });
   });
 
   it('ไม่ผูก probe กับการแจ้งเตือนระดับกล่อง', async () => {
@@ -91,7 +110,10 @@ describe('NotificationConsumerController', () => {
       { serial: 'SN-1', message: 'AC/OFF', detail: 'Power off' },
       ctx(),
     );
-    expect(notification.create).toHaveBeenCalledWith(expect.objectContaining({ probe: undefined }));
+    expect(notification.create).toHaveBeenCalledWith(
+      expect.objectContaining({ probe: undefined }),
+      expect.anything(),
+    );
     expect(ack).toHaveBeenCalled();
   });
 

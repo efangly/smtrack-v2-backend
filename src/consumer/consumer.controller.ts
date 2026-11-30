@@ -1,5 +1,5 @@
 import { Controller } from '@nestjs/common';
-import { Ctx, EventPattern, Payload, RmqContext } from '@nestjs/microservices';
+import { Ctx, EventPattern, Payload, RmqContext, Transport } from '@nestjs/microservices';
 import { DeviceService } from '../device/device.service';
 import { ackOrNack } from './rmq-ack.util';
 
@@ -15,7 +15,7 @@ interface DeviceStatusPayload {
 export class ConsumerController {
   constructor(private readonly deviceService: DeviceService) {}
 
-  @EventPattern('device-online')
+  @EventPattern('device-online', Transport.RMQ)
   async handleDeviceOnline(
     @Payload() payload: DeviceStatusPayload,
     @Ctx() context: RmqContext,
@@ -25,7 +25,7 @@ export class ConsumerController {
     );
   }
 
-  @EventPattern('device-offline')
+  @EventPattern('device-offline', Transport.RMQ)
   async handleDeviceOffline(
     @Payload() payload: DeviceStatusPayload,
     @Ctx() context: RmqContext,

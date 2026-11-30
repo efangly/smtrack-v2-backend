@@ -37,9 +37,10 @@ export const buildRmqLogOptions = (config: ConfigService): RmqOptions => ({
  *
  * - `x-single-active-consumer` + prefetch 1: ประมวลผลทีละ message ตามลำดับ แม้รันหลาย replica
  *   (snapshot ของ entity เดียวกันจะไม่แข่งกันเขียน)
- * - nack (ไม่ requeue) → dead-letter เข้า DLQ ให้ตรวจ/replay ทีหลัง
+ * - ข้อความ `legacy.*` ที่พังถูก requeue แล้วลองใหม่ ไม่ข้ามลำดับ (ackOrHold) ส่วน DLQ รับเฉพาะ
+ *   pattern ที่ไม่มี handler และข้อความที่คนสั่งข้ามด้วย `cli/legacy-dlq skip`
  *
- * ⚠️ queueOptions ต้องตรงกับ scripts/legacy-sync/setup-queue.ts ทุกตัว ไม่งั้น assertQueue จะ PRECONDITION_FAILED
+ * ⚠️ queueOptions ต้องตรงกับ src/cli/legacy-sync-setup.ts ทุกตัว ไม่งั้น assertQueue จะ PRECONDITION_FAILED
  */
 export const legacySyncQueueArguments = (deadLetterQueue: string) => ({
   'x-single-active-consumer': true,

@@ -106,6 +106,8 @@ export const ARCHIVE_TABLE_SPECS: Record<ArchiveTable, ArchiveTableSpec> = {
       'probe',
       'create_at',
       'update_at',
+      // คอลัมน์ใหม่ต่อท้ายเสมอ
+      'source_id',
     ],
   },
   device_audit: {

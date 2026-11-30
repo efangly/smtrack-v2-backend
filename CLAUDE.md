@@ -92,6 +92,9 @@ src/
 prisma/
 ├── schema.prisma
 └── migrations/
+
+.github/workflows/ci-cd.yml      # test → push image Docker Hub → bump tag ใน repo gitops (smtrack-v2/) → แจ้ง Telegram
+# k8s manifest / ArgoCD ไม่อยู่ใน repo นี้ — อยู่ใน repo gitops แยก (efangly/thanes-configs โฟลเดอร์ smtrack-v2)
 ```
 
 ## MQTT Topic Convention
@@ -99,7 +102,6 @@ prisma/
 กำหนด topic pattern ให้ชัดเจนตั้งแต่แรก ครอบคลุมทั้ง telemetry, log และ notification:
 
 ```
-devices/{deviceId}/telemetry     # อุปกรณ์ส่งข้อมูล sensor ขึ้นมา
 devices/{deviceId}/log           # อุปกรณ์ส่ง log เข้ามาเก็บ
 devices/{deviceId}/status        # online/offline, heartbeat
 devices/{deviceId}/command       # server สั่งงานอุปกรณ์ (publish)

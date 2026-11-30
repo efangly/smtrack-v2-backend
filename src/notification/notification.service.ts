@@ -1,4 +1,5 @@
 import { Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Notifications, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
@@ -31,9 +32,17 @@ export interface NotificationDashboardCount {
   sdcard: number;
 }
 
+/** ที่มาของแจ้งเตือนจากระบบอื่น — ตั้งได้เฉพาะ consumer ภายใน ไม่รับจาก REST */
+export interface NotificationOrigin {
+  sourceId?: string;
+  /** เวลาที่เกิดจริง (ISO 8601) ไม่ใช่เวลาที่ v2 ได้รับ */
+  createAt?: string;
+}
+
 @Injectable()
 export class NotificationService implements OnModuleInit {
   private readonly logger = new Logger(NotificationService.name);
+  private readonly pushEnabled: boolean;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -45,7 +54,13 @@ export class NotificationService implements OnModuleInit {
     private readonly metrics: MetricsService,
     private readonly assignments: DeviceAssignmentService,
     private readonly probes: ProbeResolverService,
-  ) {}
+    config: ConfigService,
+  ) {
+    this.pushEnabled = config.get<boolean>('notification.pushEnabled') ?? true;
+    if (!this.pushEnabled) {
+      this.logger.warn('NOTIFICATION_PUSH_ENABLED=false — ไม่ publish MQTT/FCM');
+    }
+  }
 
   /** ให้ SseService นับ unreadCount ตาม scope ของผู้รับแต่ละคน (scope เดียวกับ findUnreadCount) */
   onModuleInit(): void {
@@ -57,7 +72,10 @@ export class NotificationService implements OnModuleInit {
    * - SSE / FCM เป็นคนละ concern กัน wrap try/catch แยก ไม่ให้ทางหนึ่งพังบล็อกอีกทาง
    * - อัปเดต deliveredSse / deliveredFcm ตามผลจริง
    */
-  async create(dto: CreateNotificationDto): Promise<Notifications> {
+  async create(
+    dto: CreateNotificationDto,
+    origin: NotificationOrigin = {},
+  ): Promise<Notifications> {
     // ประทับจุดติดตั้ง ณ เวลาที่แจ้งเตือนเกิด ด้วยเหตุผลเดียวกับ LogDays.deviceId
     // (null ได้ ถ้ากล่องยังไม่ถูกติดตั้งที่ไหน)
     const deviceId = await this.assignments.resolveDeviceId(dto.serial);
@@ -69,23 +87,38 @@ export class NotificationService implements OnModuleInit {
       deviceId && channel ? await this.probes.resolveProbeId(deviceId, channel) : null;
 
     const { category, severity } = classifyNotification(dto.message);
-    const notification = await this.prisma.notifications.create({
-      data: {
-        serial: dto.serial,
-        deviceId,
-        probeId,
-        probe: channel,
-        message: dto.message,
-        detail: dto.detail ?? '',
-        category,
-        severity,
-      },
-    });
+    const createAt = origin.createAt ? new Date(origin.createAt) : undefined;
+    let notification: Notifications;
+    try {
+      notification = await this.prisma.notifications.create({
+        data: {
+          serial: dto.serial,
+          deviceId,
+          probeId,
+          probe: channel,
+          message: dto.message,
+          detail: dto.detail ?? '',
+          category,
+          severity,
+          ...(origin.sourceId ? { sourceId: origin.sourceId } : {}),
+          ...(createAt ? { createAt } : {}),
+        },
+      });
+    } catch (err) {
+      // แจ้งเตือนเดิมเข้ามาซ้ำ (redeliver / replay / ทับ backfill) → คืนแถวเดิม ไม่ fan-out ซ้ำ
+      if (!origin.sourceId || !createAt || !this.isDuplicate(err)) throw err;
+      this.logger.debug(`Duplicate notification ${origin.sourceId} — skipped`);
+      return this.prisma.notifications.findFirstOrThrow({
+        where: { sourceId: origin.sourceId, createAt },
+      });
+    }
     await this.redis.delByPattern(`notification:serial:${dto.serial}:*`);
 
     // publish ผ่าน MQTT topic notification/{deviceId} (log/notify เดินผ่าน MQTT เท่านั้น)
     // deviceId เป็น null ได้ถ้ากล่องยังไม่ถูกติดตั้งที่ไหน — ไม่มี deviceId ก็ build topic ไม่ได้ ข้ามไป
-    if (deviceId) {
+    if (!this.pushEnabled) {
+      this.logger.debug(`push disabled: ข้าม MQTT publish notification ${notification.id}`);
+    } else if (deviceId) {
       try {
         await this.mqttClient.publishNotification(deviceId, notification);
       } catch (err) {
@@ -103,7 +136,7 @@ export class NotificationService implements OnModuleInit {
       async (span) => {
         const results = await Promise.all([
           this.deliverSse(notification),
-          this.deliverFcm(notification),
+          this.pushEnabled ? this.deliverFcm(notification) : Promise.resolve(false),
         ]);
         span.setAttribute('delivered.sse', results[0]);
         span.setAttribute('delivered.fcm', results[1]);
@@ -111,10 +144,20 @@ export class NotificationService implements OnModuleInit {
       },
     );
 
-    return this.prisma.notifications.update({
-      where: { id: notification.id },
-      data: { deliveredSse, deliveredFcm },
-    });
+    try {
+      return await this.prisma.notifications.update({
+        where: { id: notification.id },
+        data: { deliveredSse, deliveredFcm },
+      });
+    } catch (err) {
+      // fan-out ออกไปแล้ว ห้าม throw — consumer จะ retry/dead-letter แล้วส่งแจ้งเตือนซ้ำ
+      this.logger.error(`update delivered flags failed: ${this.msg(err)}`);
+      return { ...notification, deliveredSse, deliveredFcm };
+    }
+  }
+
+  private isDuplicate(err: unknown): boolean {
+    return err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
   }
 
   /** push เข้า SSE stream ให้ frontend/dashboard ที่เปิดค้างอยู่ */

@@ -1,4 +1,4 @@
-import { diffDailyCounts, parseDays } from './legacy-reconcile';
+import { columnList, diffDailyCounts, parseDays, parseUtcTimestamp } from './legacy-reconcile';
 
 describe('legacy-reconcile', () => {
   it('รายงานเฉพาะ serial-day ที่ v2 มีน้อยกว่าระบบเดิม', () => {
@@ -24,5 +24,18 @@ describe('legacy-reconcile', () => {
     expect(parseDays(['--days=7'])).toBe(7);
     expect(parseDays(['--days=0'])).toEqual({ error: expect.any(String) });
     expect(parseDays(['--days=abc'])).toEqual({ error: expect.any(String) });
+  });
+
+  it('อ่าน timestamp ที่ไม่มี timezone เป็น UTC ไม่ขึ้นกับเครื่องที่รัน', () => {
+    expect(parseUtcTimestamp('2026-11-07 10:20:30.123').toISOString()).toBe(
+      '2026-11-07T10:20:30.123Z',
+    );
+  });
+
+  it('columnList แปลงชื่อ field เป็นคอลัมน์ snake_case ของ v2', () => {
+    expect(columnList('t', ['simSP', 'dhcpEth', 'email1', 'muteDoorAlarmDuration'])).toBe(
+      't.sim_sp AS "simSP", t.dhcp_eth AS "dhcpEth", t.email1 AS "email1", ' +
+        't.mute_door_alarm_duration AS "muteDoorAlarmDuration"',
+    );
   });
 });

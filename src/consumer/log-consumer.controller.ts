@@ -1,5 +1,5 @@
 import { Controller } from '@nestjs/common';
-import { Ctx, EventPattern, Payload, RmqContext } from '@nestjs/microservices';
+import { Ctx, EventPattern, Payload, RmqContext, Transport } from '@nestjs/microservices';
 import { SpanKind } from '@opentelemetry/api';
 import { TelemetryService } from '../telemetry/telemetry.service';
 import { CreateTelemetryDto } from '../telemetry/dto/create-telemetry.dto';
@@ -22,7 +22,7 @@ export class LogConsumerController {
     private readonly metrics: MetricsService,
   ) {}
 
-  @EventPattern('device-log')
+  @EventPattern('device-log', Transport.RMQ)
   async handleDeviceLog(@Payload() payload: unknown, @Ctx() context: RmqContext): Promise<void> {
     await ackOrNack(context, 'device-log', payload, async () => {
       try {

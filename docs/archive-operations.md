@@ -9,12 +9,13 @@ This is **not** disaster recovery: nothing here protects the database itself.
 
 | Piece | Where | Schedule |
 |---|---|---|
-| `export-and-drop` | k8s CronJob `backend-archive-export` | `0 3 1-3 * *` UTC (day 1 does the work; days 2–3 retry a failed day 1) |
-| `cleanup-restored` | k8s CronJob `backend-archive-cleanup` | `15 * * * *` UTC |
+| `export-and-drop` | k8s CronJob `smtrack-v2-backend-archive-export` | `0 3 1-3 * *` UTC (day 1 does the work; days 2–3 retry a failed day 1) |
+| `cleanup-restored` | k8s CronJob `smtrack-v2-backend-archive-cleanup` | `15 * * * *` UTC |
 | On-demand restore | inside the API pod, per request | — |
 | Gauges + `GET /health/archive` | API pods | computed from the DB every ≥60 s |
 
-Manifests live in the gitops repo: `gitopts/backend/archive-export-cronjob.yaml`, `archive-cleanup-cronjob.yaml`.
+Manifests live in the gitops repo `efangly/thanes-configs`: `smtrack-v2/archive-export-cronjob.yaml`, `archive-cleanup-cronjob.yaml`.
+The export CronJob is deployed with `--dry-run`; remove it only after the cut-over below.
 
 ## The CLI contract (what a CronJob must provide)
 
@@ -40,7 +41,7 @@ node dist/cli/archive-job verify [--table=...] [--from=YYYY-MM] [--to=YYYY-MM]  
 - Gauges (OTLP, from API pods): `smtrack_archive_overdue_months{table}`, `smtrack_archive_pending_months{table}`, `smtrack_archive_last_success_timestamp`.
 - Alerts (`observability/docker/prometheus/alert-rules.yml`, group `smtrack-archive`): `SmtrackArchiveOverdue` (critical, >0 for 1 h), `SmtrackArchiveNeverSucceeded`, `SmtrackArchiveMetricsStopped`.
 - *Overdue* = a month ended more than 3 days ago and is still not archived. Because it is derived from the DB, it fires whether the Job failed, was suspended, or was never created.
-- If the cluster has kube-state-metrics, also alert on `kube_job_status_failed{namespace="smtrack", job_name=~"backend-archive-.*"} > 0`. Not added to the repo's rule file because this stack cannot confirm that metric exists.
+- If the cluster has kube-state-metrics, also alert on `kube_job_status_failed{namespace="smtrack", job_name=~"smtrack-v2-backend-archive-.*"} > 0`. Not added to the repo's rule file because this stack cannot confirm that metric exists.
 
 ## Failure behaviour
 
@@ -61,7 +62,7 @@ npm run build && npm run archive-job -- export-and-drop --dry-run
 # in the cluster: create a Job from the CronJob and override args to ["export-and-drop","--dry-run"]
 
 # Run now
-kubectl -n smtrack create job --from=cronjob/backend-archive-export archive-manual-$(date +%s)
+kubectl -n smtrack create job --from=cronjob/smtrack-v2-backend-archive-export archive-manual-$(date +%s)
 
 # Inspect
 psql -c "SELECT job, source_table, month, status, row_count, error, started_at FROM archive_job_run ORDER BY started_at DESC LIMIT 30"
@@ -73,7 +74,7 @@ Admin endpoints `/backup/*` (SUPER/SERVICE only) still export or restore a whole
 ## Cut-over from the 6-month `add_retention_policy` (order matters — data loss otherwise)
 
 Everything below uses the same image and CLI as the CronJobs; for a cluster run create a one-off Job from
-`gitopts/backend/archive-backfill-job.yaml` and change its `args`.
+`smtrack-v2/archive-backfill-job.yaml` (gitops repo) and change its `args`.
 
 1. Deploy the migration `20261101000000_archive_multi_table_and_jobs` and this code. **The old 6-month retention policies stay.**
 2. Deploy the two CronJobs (optionally `suspend: true` until step 5 so nothing drops chunks early — it is safe either way, because a chunk is only dropped after its months are verified).
