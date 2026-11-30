@@ -92,6 +92,8 @@ export class DeviceAssignmentService {
     serial: string,
     reason?: string,
     actor?: DeviceChangeActor,
+    /** เวลาที่สลับจริง — legacy sync ส่งมาเพราะอาจ apply ช้ากว่าเหตุการณ์ (backlog/replay) */
+    at?: Date,
   ): Promise<SwapResult> {
     const result = await this.prisma.$transaction(async (tx) => {
       const device = await tx.devices.findUnique({ where: { id: deviceId } });
@@ -112,7 +114,7 @@ export class DeviceAssignmentService {
         create: { serial },
       });
 
-      const endedAt = new Date();
+      const endedAt = at ?? new Date();
       // ปิด assignment ที่เปิดอยู่ของ "จุดติดตั้งนี้" (กล่องเก่าถูกถอดออก)
       await tx.deviceAssignments.updateMany({
         where: { deviceId, endedAt: null },

@@ -1,12 +1,32 @@
 # Migrate legacy smtrack-device → SMtrack v2 backend
 
+## Going live without parallel run: use `legacy-backfill`
+
+For a one-off move of metadata only (log and notification history start fresh in v2), use
+`node dist/cli/legacy-backfill`, not the script described below. It sets `tenantId`, converts time
+explicitly (`createAt`/`updateAt` are Bangkok wall-clock values and lose 7 hours; `installDate` and
+`expire` are already UTC), and opens the source database read-only.
+
+1. Point `DATABASE_URL` at an **empty** database and run `npx prisma migrate deploy`.
+   Do not point it at a database that an older app version is serving: pending migrations rename
+   columns and delete duplicate log rows.
+2. Freeze device, probe and configuration edits in the legacy system.
+3. `SOURCE_DATABASE_URL=... DATABASE_URL=... REDIS_URL=... node dist/cli/legacy-backfill`
+4. Verify: `node dist/cli/legacy-reconcile --skip-logs` (same two database variables).
+   A legacy device with two probes on one channel is reported as an error: v2 keeps one probe per
+   channel (the one with the later `createAt`), so fix the legacy data and migrate again.
+
+Re-running is only safe while nothing has been deleted or swapped in the legacy system: it does not
+see deletions, and its last-writer-wins relies on the legacy `updateAt`. To pick up such changes,
+start again from an empty database.
+
 One-shot script that copies device metadata from the legacy
 [smtrack-device](https://github.com/efangly/smtrack-device) database into this project's
 schema. Run it once against an empty/fresh target database.
 
 > **Superseded for the parallel-run period.** Continuous legacy sync ([ADR-0007](../../docs/adr/0007-legacy-sync-one-way-via-rabbitmq-snapshots.md))
-> backfills metadata with `node dist/cli/legacy-backfill` instead, which replays every legacy row through the
-> same code as the live consumer, sets `tenantId` from `hospital`, and can be re-run safely.
+> loads metadata with `legacy-relay/sql/02-snapshot.sql` through the relay instead (ADR-0008), which goes through the
+> same code as live changes, sets `tenantId` from `hospital`, and can be re-run safely.
 > Use this script only for a one-off copy without sync. The full sequence is in `docs/legacy-sync-contract.md` §5.
 
 ## What gets migrated

@@ -97,7 +97,7 @@ async function bootstrap(): Promise<void> {
     // attach RabbitMQ microservice แยก queue สำหรับ consume log/telemetry (ปริมาณสูงกว่า ไม่ให้บล็อก queue ข้างบน)
     app.connectMicroservice(buildRmqLogOptions(config), { inheritAppConfig: true });
     // legacy sync (ADR-0007): ต่อ queue ที่ bind กับ exchange `legacy.sync` เฉพาะช่วงรันคู่ขนานก่อน cutover
-    // ปิดไว้ (default) = queue ยังเก็บ message ไว้ให้ ถ้าสร้างด้วย scripts/legacy-sync/setup-queue.ts แล้ว
+    // ปิดไว้ (default) = queue ยังเก็บ message ไว้ให้ ถ้าสร้างด้วย src/cli/legacy-sync-setup.ts แล้ว
     if (config.get<boolean>('legacySync.enabled')) {
       app.connectMicroservice(buildRmqLegacySyncOptions(config), { inheritAppConfig: true });
       logger.log('Legacy sync consumer enabled');

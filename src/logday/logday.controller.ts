@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -15,6 +16,7 @@ import { Request } from 'express';
 import { LogDays } from '../generated/prisma/client';
 import { TelemetryService } from '../telemetry/telemetry.service';
 import { CreateTelemetryDto } from '../telemetry/dto/create-telemetry.dto';
+import { validatePayload } from '../consumer/validate-payload.util';
 import { LogdayService } from './logday.service';
 import { UpdateLogdayDto } from './dto/update-logday.dto';
 import { DeviceJwtAuthGuard } from '../common/guards/device.guard';
@@ -59,7 +61,15 @@ export class LogdayController {
     @Body() body: CreateTelemetryDto | CreateTelemetryDto[],
     @Req() req: Request & { user: DevicePayloadDto },
   ): Promise<LogDays | LogDays[]> {
-    const entries = Array.isArray(body) ? body : [body];
+    // ชนิดแบบ union ทำให้ global ValidationPipe มองไม่เห็น DTO (ไม่ validate และไม่แปลง sendTime)
+    // จึงต้อง validate ทีละรายการเอง และตรวจครบทั้งชุดก่อนบันทึก
+    const entries: CreateTelemetryDto[] = [];
+    for (const raw of Array.isArray(body) ? body : [body]) {
+      if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+        throw new BadRequestException('log entry must be an object');
+      }
+      entries.push(await validatePayload(CreateTelemetryDto, raw));
+    }
     const results: LogDays[] = [];
     for (const entry of entries) {
       entry.serial = req.user.sn;

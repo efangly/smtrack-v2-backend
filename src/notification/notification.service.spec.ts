@@ -1,3 +1,5 @@
+import { ConfigService } from '@nestjs/config';
+import { Prisma } from '../generated/prisma/client';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotificationService } from './notification.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -28,6 +30,7 @@ describe('NotificationService', () => {
       create: jest.Mock;
       update: jest.Mock;
       updateMany: jest.Mock;
+      findFirstOrThrow: jest.Mock;
       count: jest.Mock;
       findMany: jest.Mock;
       findUnique: jest.Mock;
@@ -44,7 +47,14 @@ describe('NotificationService', () => {
 
   const baseNotif = { id: 'n1', serial: 'SN-1', message: 'hi', detail: 'd' };
 
+  let pushEnabled: boolean;
+
   beforeEach(async () => {
+    pushEnabled = true;
+    await setup();
+  });
+
+  const setup = async () => {
     prisma = {
       notifications: {
         create: jest.fn().mockResolvedValue(baseNotif),
@@ -52,6 +62,7 @@ describe('NotificationService', () => {
           .fn()
           .mockImplementation(({ data }) => Promise.resolve({ ...baseNotif, ...data })),
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        findFirstOrThrow: jest.fn().mockResolvedValue(baseNotif),
         count: jest.fn().mockResolvedValue(0),
         findMany: jest.fn().mockResolvedValue([]),
         findUnique: jest.fn().mockResolvedValue({ device: OPD }),
@@ -87,14 +98,62 @@ describe('NotificationService', () => {
         { provide: RabbitmqService, useValue: rabbitmq },
         { provide: DeviceAssignmentService, useValue: assignments },
         { provide: ProbeResolverService, useValue: probes },
+        { provide: ConfigService, useValue: { get: () => pushEnabled } },
         ...observabilityTestProviders(metrics),
       ],
     }).compile();
 
     service = module.get(NotificationService);
-  });
+  };
 
   const createArg = () => prisma.notifications.create.mock.calls[0][0].data;
+
+  describe('ช่วงรันคู่กับระบบเดิม', () => {
+    const origin = { sourceId: 'legacy-1', createAt: '2026-08-01T10:00:00+07:00' };
+
+    it('ปิด push: ไม่ publish MQTT/FCM แต่ยังบันทึกและส่ง SSE', async () => {
+      pushEnabled = false;
+      await setup();
+
+      const result = await service.create({ serial: 'SN-1', message: 'hi' });
+
+      expect(mqtt.publishNotification).not.toHaveBeenCalled();
+      expect(rabbitmq.emit).not.toHaveBeenCalled();
+      expect(sse.broadcast).toHaveBeenCalled();
+      expect(result).toMatchObject({ deliveredSse: true, deliveredFcm: false });
+    });
+
+    it('เก็บ sourceId และเวลาต้นทาง', async () => {
+      await service.create({ serial: 'SN-1', message: 'hi' }, origin);
+
+      expect(createArg()).toMatchObject({
+        sourceId: 'legacy-1',
+        createAt: new Date(origin.createAt),
+      });
+    });
+
+    it('แจ้งเตือนเดิมเข้ามาซ้ำ: คืนแถวเดิม ไม่ fan-out ซ้ำ', async () => {
+      prisma.notifications.create.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x' }),
+      );
+      await expect(service.create({ serial: 'SN-1', message: 'hi' }, origin)).resolves.toBe(
+        baseNotif,
+      );
+
+      expect(mqtt.publishNotification).not.toHaveBeenCalled();
+      expect(sse.broadcast).not.toHaveBeenCalled();
+      expect(rabbitmq.emit).not.toHaveBeenCalled();
+    });
+
+    it('บันทึก delivered flag ไม่สำเร็จ: ไม่ throw เพราะ fan-out ออกไปแล้ว', async () => {
+      prisma.notifications.update.mockRejectedValue(new Error('db down'));
+
+      await expect(service.create({ serial: 'SN-1', message: 'hi' })).resolves.toMatchObject({
+        id: 'n1',
+        deliveredFcm: true,
+      });
+    });
+  });
 
   describe('ผูก probe ต้นเหตุ', () => {
     it('ส่ง probe channel มา → resolve เป็น probeId แล้วเก็บทั้งสองค่า', async () => {

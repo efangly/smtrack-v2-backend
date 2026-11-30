@@ -13,6 +13,7 @@ import {
   LegacyDeletedDto,
   LegacyDeviceDeletedDto,
   LegacyDeviceDto,
+  LegacyDeviceSwappedDto,
   LegacyProbeDto,
   LegacyRepairDto,
   LegacyWarrantyDto,
@@ -62,11 +63,7 @@ export class LegacySyncService {
     if (gate.outcome) return gate.outcome;
 
     const serial = d.id;
-    await this.prisma.hardware.upsert({
-      where: { serial },
-      update: toHardwareFields(d),
-      create: { serial, ...toHardwareFields(d), createAt: d.createAt },
-    });
+    await this.upsertHardware(d);
 
     // จุดติดตั้งเดิมหาจาก map ก่อน (ทนต่อการเปลี่ยน staticName) แล้วค่อยหาจาก staticName
     // (backfill ครั้งแรก หรือแถวใหม่ของระบบเดิมที่มาแทนกล่องเสียที่จุดเดิม = Swap)
@@ -157,6 +154,88 @@ export class LegacySyncService {
     return 'applied';
   }
 
+  /**
+   * ระบบเดิมเปลี่ยนกล่องที่จุด `staticName` (changeDevice) — จุดติดตั้งของ v2 ต้องอยู่ที่เดิมพร้อม
+   * ประวัติทั้งหมด แล้วเปลี่ยนแค่กล่อง ส่วนกล่องเก่าย้ายไปจุดว่างที่กล่องใหม่เคยอยู่
+   *
+   * ทุกขั้นทำซ้ำได้ และเขียน map ของแถว `installed` เป็นขั้นสุดท้าย ถ้าล้มกลางทาง replay แล้วจบงานได้
+   */
+  async swapDevice(s: LegacyDeviceSwappedDto): Promise<SyncOutcome> {
+    const { installed, removed, updateAt } = s;
+    const gate = await this.gate('device', installed.deviceId, updateAt);
+    if (gate.outcome) return gate.outcome;
+
+    const site = await this.prisma.devices.findUnique({ where: { staticName: s.staticName } });
+    if (!site) {
+      // ไม่มีประวัติให้รักษา (ยังไม่เคย sync จุดนี้) — apply เป็น snapshot ธรรมดาได้
+      await this.upsertDevice({ ...removed, updateAt });
+      await this.upsertDevice({ ...installed, updateAt });
+      return 'applied';
+    }
+
+    await this.upsertHardware(removed);
+    await this.upsertHardware(installed);
+
+    // ระบบเดิมลบ probe ของกล่องเก่าแล้วสร้างชุดใหม่ให้กล่องใหม่ แต่ใน v2 probe เป็นของจุดติดตั้ง
+    // และ log เก่าอ้างถึงอยู่ จึงต้องตัด map เดิมก่อน event ลบจะมาถึง แถวใหม่จะ claim ตาม channel เอง
+    const probes = await this.prisma.probes.findMany({ where: { deviceId: site.id } });
+    await this.prisma.legacySyncMap.updateMany({
+      where: {
+        entity: 'probe',
+        targetId: { in: probes.map((p) => p.id) },
+        retired: false,
+        // กัน replay จาก DLQ ไป retire probe ชุดใหม่ที่ apply หลังการสลับ
+        legacyUpdatedAt: { lte: updateAt },
+      },
+      data: { retired: true },
+    });
+
+    // จุดว่างที่กล่องใหม่เคยอยู่ จะกลายเป็นที่อยู่ของกล่องเก่า
+    let spare: Devices | null =
+      gate.map && gate.map.targetId !== site.id
+        ? await this.prisma.devices.findUnique({ where: { id: gate.map.targetId } })
+        : null;
+    spare ??= await this.prisma.devices.findUnique({ where: { staticName: removed.staticName } });
+    spare ??= await this.prisma.devices.create({
+      data: {
+        ...toInstallPointFields(removed),
+        online: removed.online,
+        createAt: removed.createAt,
+      },
+    });
+
+    // assign() ย้าย serial ออกจากจุดเดิมให้เอง จึงต้องใส่กล่องใหม่เข้าหน้างานก่อน
+    await this.assignments.assign(site.id, installed.id, SWAP_REASON, undefined, updateAt);
+    await this.assignments.assign(spare.id, removed.id, SWAP_REASON, undefined, updateAt);
+
+    const updatedSpare = await this.prisma.devices.update({
+      where: { id: spare.id },
+      data: toInstallPointFields(removed),
+    });
+    const updatedSite = await this.prisma.devices.update({
+      where: { id: site.id },
+      data: toInstallPointFields(installed),
+    });
+
+    await this.prisma.legacySyncMap.updateMany({
+      where: {
+        entity: 'device',
+        targetId: { in: [site.id, spare.id] },
+        legacyId: { notIn: [installed.deviceId, removed.deviceId] },
+        retired: false,
+      },
+      data: { retired: true },
+    });
+    await this.remember('device', removed.deviceId, spare.id, updateAt);
+    await this.remember('device', installed.deviceId, site.id, updateAt);
+
+    await this.invalidateDeviceCache(installed.id, removed.id);
+    this.emitDevice('updated', updatedSite);
+    this.emitDevice('updated', updatedSpare);
+    this.logger.log(`device ${s.staticName}: swapped ${removed.id} → ${installed.id}`);
+    return 'applied';
+  }
+
   // ─── probe ────────────────────────────────────────────────────────────────
 
   async upsertProbe(p: LegacyProbeDto): Promise<SyncOutcome> {
@@ -179,6 +258,7 @@ export class LegacySyncService {
           data: { ...toProbeFields(p), deviceId: device.id, createAt: p.createAt },
         });
 
+    if (!gate.map && existing) await this.retireOtherClaims('probe', probe.id, p.id);
     this.emitProbe(existing ? 'updated' : 'created', probe);
     await this.remember('probe', p.id, probe.id, p.updateAt);
     return 'applied';
@@ -212,6 +292,7 @@ export class LegacySyncService {
       update: toConfigFields(c),
       create: { ...toConfigFields(c), deviceId: device.id, createAt: c.createAt },
     });
+    if (!gate.map) await this.retireOtherClaims('config', config.id, c.id);
     await this.remember('config', c.id, config.id, c.updateAt);
     return 'applied';
   }
@@ -244,6 +325,7 @@ export class LegacySyncService {
           },
         });
 
+    if (!existing) await this.advanceRepairSequence();
     await this.remember('repair', r.id, repair.id, r.updateAt);
     return 'applied';
   }
@@ -264,10 +346,7 @@ export class LegacySyncService {
     let serial: string | undefined;
     if (!existing) {
       serial = await this.requireSerialByStaticName(w.devName, `warranty ${w.id}`);
-      // คีย์เดียวกับที่สคริปต์ migrate รุ่นแรกใช้กันซ้ำ — แถวที่ migrate ไปก่อนมี map จะถูก claim
-      existing = await this.prisma.warranties.findFirst({
-        where: { serial, devName: w.devName, createAt: w.createAt },
-      });
+      existing = await this.findUnclaimedWarranty(serial, w);
     }
 
     const warranty = existing
@@ -287,6 +366,22 @@ export class LegacySyncService {
     return this.hardDelete('warranty', d, (id) =>
       this.prisma.warranties.deleteMany({ where: { id } }),
     );
+  }
+
+  /**
+   * แถวที่สคริปต์ migrate รุ่นแรกสร้างไว้ยังไม่มี map จึงจับคู่ด้วยคีย์ที่สคริปต์นั้นใช้กันซ้ำ
+   * คีย์นี้ไม่ unique (ข้อมูลจริงมีประกันคนละใบที่ createAt ตรงกัน) จึงต้องข้ามแถวที่มีเจ้าของแล้ว
+   */
+  private async findUnclaimedWarranty(serial: string, w: LegacyWarrantyDto) {
+    const candidates = await this.prisma.warranties.findMany({
+      where: { serial, devName: w.devName, createAt: w.createAt },
+    });
+    if (!candidates.length) return null;
+    const claims = await this.prisma.legacySyncMap.findMany({
+      where: { entity: 'warranty', targetId: { in: candidates.map((c) => c.id) } },
+    });
+    const claimed = new Set(claims.map((c) => c.targetId));
+    return candidates.find((c) => !claimed.has(c.id)) ?? null;
   }
 
   // ─── helpers ──────────────────────────────────────────────────────────────
@@ -309,6 +404,38 @@ export class LegacySyncService {
       return { outcome: 'stale', map };
     }
     return { map };
+  }
+
+  /**
+   * แถว legacy ใหม่เข้ายึดแถว v2 ที่มีอยู่ (probe ตาม channel / config ตามจุดติดตั้ง) → ตัด map ของ
+   * เจ้าของเดิม ไม่งั้น event ลบของแถวเดิมจะลบข้อมูลที่แถวใหม่ใช้อยู่
+   */
+  private async retireOtherClaims(
+    entity: LegacyEntity,
+    targetId: string,
+    legacyId: string,
+  ): Promise<void> {
+    await this.prisma.legacySyncMap.updateMany({
+      where: { entity, targetId, legacyId: { not: legacyId }, retired: false },
+      data: { retired: true },
+    });
+  }
+
+  /**
+   * insert ที่ระบุ `seq` เองไม่ขยับ sequence ของ autoincrement — ไม่ขยับตามไว้ ใบซ่อมที่สร้างใน v2
+   * หลัง cutover จะได้เลขซ้ำแล้วชน unique
+   */
+  private async advanceRepairSequence(): Promise<void> {
+    await this.prisma.$executeRaw`
+      SELECT setval(pg_get_serial_sequence('repairs', 'seq'), (SELECT max(seq) FROM repairs))`;
+  }
+
+  private async upsertHardware(d: LegacyDeviceDto): Promise<void> {
+    await this.prisma.hardware.upsert({
+      where: { serial: d.id },
+      update: toHardwareFields(d),
+      create: { serial: d.id, ...toHardwareFields(d), createAt: d.createAt },
+    });
   }
 
   private async remember(

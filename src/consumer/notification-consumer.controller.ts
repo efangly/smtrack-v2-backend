@@ -1,8 +1,8 @@
 import { Controller } from '@nestjs/common';
-import { Ctx, EventPattern, Payload, RmqContext } from '@nestjs/microservices';
+import { Ctx, EventPattern, Payload, RmqContext, Transport } from '@nestjs/microservices';
 import { SpanKind } from '@opentelemetry/api';
 import { NotificationService } from '../notification/notification.service';
-import { CreateNotificationDto } from '../notification/dto/create-notification.dto';
+import { LegacyNotificationDto } from './dto/legacy-notification.dto';
 import { TraceService } from '../observability/trace.service';
 import { MetricsService } from '../observability/metrics.service';
 import { ackOrNack } from './rmq-ack.util';
@@ -53,7 +53,7 @@ export class NotificationConsumerController {
     private readonly metrics: MetricsService,
   ) {}
 
-  @EventPattern('device-notification')
+  @EventPattern('device-notification', Transport.RMQ)
   async handleDeviceNotification(
     @Payload() payload: unknown,
     @Ctx() context: RmqContext,
@@ -61,8 +61,11 @@ export class NotificationConsumerController {
     await ackOrNack(context, 'device-notification', payload, async () => {
       try {
         // validate ข้างในนี้ ไม่ใช่ที่ @Payload() — เหตุผลใน validate-payload.util.ts
-        // field ที่ v2 ไม่มี (id / status / createAt / updateAt) ถูก whitelist ตัดทิ้งตรงนี้
-        const dto = await validatePayload(CreateNotificationDto, payload);
+        // field ที่ v2 ไม่มี (id / status / updateAt) ถูก whitelist ตัดทิ้งตรงนี้
+        const { sourceId, createAt, ...dto } = await validatePayload(
+          LegacyNotificationDto,
+          payload,
+        );
         dto.probe = dto.probe?.trim() || deriveProbeChannel(dto.message);
 
         await this.traceService.withSpan(
@@ -73,7 +76,7 @@ export class NotificationConsumerController {
             'messaging.destination.name': QUEUE_NAME,
             'device.serial': dto.serial,
           },
-          () => this.notificationService.create(dto),
+          () => this.notificationService.create(dto, { sourceId, createAt }),
           SpanKind.CONSUMER,
         );
         this.metrics.recordRmqMessage(QUEUE_NAME, 'success');

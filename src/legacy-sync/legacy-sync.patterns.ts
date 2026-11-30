@@ -5,6 +5,7 @@
 export const LegacySyncPatterns = {
   DEVICE_UPSERTED: 'legacy.device.upserted',
   DEVICE_DELETED: 'legacy.device.deleted',
+  DEVICE_SWAPPED: 'legacy.device.swapped',
   PROBE_UPSERTED: 'legacy.probe.upserted',
   PROBE_DELETED: 'legacy.probe.deleted',
   CONFIG_UPSERTED: 'legacy.config.upserted',

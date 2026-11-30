@@ -11,8 +11,6 @@ export interface AppConfig {
     /** clean session ของฝั่ง subscribe (default true) — ดู buildMqttOptions */
     cleanSession: boolean;
     logTopic: string;
-    /** topic realtime ~5s ไม่บันทึก DB — ใช้แค่ push ให้ sse ตอนปรับค่าชดเชย ยังไม่ได้ตกลง topic จริงกับฝั่ง firmware */
-    realtimeTopic: string;
     notificationTopicPrefix: string;
   };
   redisUrl: string;
@@ -28,6 +26,10 @@ export interface AppConfig {
     exchange: string;
     queue: string;
     deadLetterQueue: string;
+  };
+  notification: {
+    /** false = บันทึก + SSE อย่างเดียว ไม่ publish MQTT/FCM (ช่วงรันคู่กับระบบเดิมที่ยัง push อยู่) */
+    pushEnabled: boolean;
   };
   jwtSecret: string;
   deviceSecret: string;
@@ -90,8 +92,6 @@ export default (): AppConfig => ({
     }`,
     cleanSession: process.env.MQTT_CLEAN_SESSION !== 'false',
     logTopic: process.env.MQTT_LOG_TOPIC ?? 'devices/+/log',
-    // TODO: กรอก topic จริงตามที่ตกลงกับฝั่ง firmware — ค่า default เป็นแค่ placeholder ตาม convention เดิม
-    realtimeTopic: process.env.MQTT_REALTIME_TOPIC ?? 'devices/+/telemetry',
     notificationTopicPrefix: process.env.MQTT_NOTIFICATION_TOPIC_PREFIX ?? 'notification',
   },
   redisUrl: process.env.REDIS_URL ?? 'redis://localhost:6379',
@@ -106,6 +106,9 @@ export default (): AppConfig => ({
     exchange: process.env.RABBITMQ_LEGACY_EXCHANGE || 'legacy.sync',
     queue: process.env.RABBITMQ_LEGACY_SYNC_QUEUE || 'legacy_sync_queue',
     deadLetterQueue: process.env.RABBITMQ_LEGACY_SYNC_DLQ || 'legacy_sync_dlq',
+  },
+  notification: {
+    pushEnabled: process.env.NOTIFICATION_PUSH_ENABLED !== 'false',
   },
   jwtSecret: process.env.JWT_SECRET ?? '',
   deviceSecret: process.env.DEVICE_SECRET ?? '',

@@ -1,6 +1,6 @@
-import { ForbiddenException, Injectable, Logger, MessageEvent } from '@nestjs/common';
+import { Injectable, Logger, MessageEvent } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { Observable, Subject, concat, defer, from, of } from 'rxjs';
+import { Observable, Subject, defer, from, of } from 'rxjs';
 import { concatMap, filter, finalize, map } from 'rxjs/operators';
 import { DeviceLocation, canAccess, scopeKey } from '../common/auth/access-scope';
 import { JwtPayloadDto } from '../common/dto/payload.dto';
@@ -8,14 +8,6 @@ import { AppEvents } from '../common/events/app-events';
 import { DeviceChangedEvent } from '../common/events/device-changed.event';
 import { DeviceAssignmentService } from '../device/device-assignment.service';
 import { MetricsService } from '../observability/metrics.service';
-import { PrismaService } from '../prisma/prisma.service';
-
-interface RealtimeReading {
-  serial: string;
-  channel: string;
-  temp: number;
-  sendTime: Date;
-}
 
 export const SSE_CHANNELS = ['telemetry', 'notification', 'device'] as const;
 export type SseChannel = (typeof SSE_CHANNELS)[number];
@@ -39,14 +31,11 @@ interface StreamEnvelope {
 export class SseService {
   private readonly logger = new Logger(SseService.name);
   private readonly stream$ = new Subject<StreamEnvelope>();
-  /** stream แยกจาก stream$ เพราะ scope เป็นราย serial+channel ไม่ใช่ channel ทั่วไปที่กรองตาม scope ผู้ใช้ */
-  private readonly realtime$ = new Subject<RealtimeReading>();
   private unreadCounter: UnreadCounter | null = null;
 
   constructor(
     private readonly metrics: MetricsService,
     private readonly assignments: DeviceAssignmentService,
-    private readonly prisma: PrismaService,
   ) {}
 
   /** broadcast ข้อมูลเข้า stream กลาง — ใช้ได้ทั้งจาก event handler และ service อื่นโดยตรง */
@@ -99,55 +88,6 @@ export class SseService {
       map((event): MessageEvent => ({ data: event.payload, type: event.type })),
       finalize(() => this.metrics.sseConnectionClosed(metricLabel)),
     );
-  }
-
-  /**
-   * stream อุณหภูมิ realtime (~5s, ไม่บันทึก DB) ของอุปกรณ์+channel เดียว — ใช้ชั่วคราวตอน
-   * ปรับค่าชดเชยเท่านั้น ไม่ใช่ dashboard monitoring ทั่วไป (ดู CLAUDE.md ส่วน adjust)
-   *
-   * emit ค่าล่าสุดจาก DB ทันที 1 ครั้งก่อน (กันจอว่างถ้าอุปกรณ์ยังไม่ส่ง live event ใหม่มา)
-   * แล้วต่อด้วย live stream ที่ filter เฉพาะ serial+channel นี้ — ไม่มีการ subscribe/unsubscribe
-   * MQTT จริง เพราะฝั่งอุปกรณ์ publish topic นี้อยู่แล้วตลอดเวลาไม่ว่าจะมีคนดูหรือไม่
-   * cleanup ตอน client disconnect เกิดจาก finalize() ของ live$ เท่านั้น (แค่เลิก filter ฝั่งนี้)
-   */
-  async realtimeTemperatureStream(
-    serial: string,
-    channel: string,
-    user: JwtPayloadDto,
-  ): Promise<Observable<MessageEvent>> {
-    if (user.scope.kind !== 'GLOBAL') {
-      const location = await this.locationOf(serial);
-      if (!canAccess(user.scope, location)) {
-        throw new ForbiddenException(`ไม่มีสิทธิ์ดู realtime ของอุปกรณ์ ${serial}`);
-      }
-    }
-
-    const metricLabel = `realtime:${serial}:${channel}`;
-
-    const initial$ = defer(() => this.lastKnownReading(serial, channel)).pipe(
-      filter((reading): reading is RealtimeReading => reading !== null),
-      map((reading): MessageEvent => ({ type: 'temperature', data: reading })),
-    );
-
-    const live$ = defer(() => {
-      this.metrics.sseConnectionOpened(metricLabel);
-      return this.realtime$.asObservable();
-    }).pipe(
-      filter((reading) => reading.serial === serial && reading.channel === channel),
-      map((reading): MessageEvent => ({ type: 'temperature', data: reading })),
-      finalize(() => this.metrics.sseConnectionClosed(metricLabel)),
-    );
-
-    return concat(initial$, live$);
-  }
-
-  private async lastKnownReading(serial: string, channel: string): Promise<RealtimeReading | null> {
-    const row = await this.prisma.logDays.findFirst({
-      where: { serial, probe: channel },
-      orderBy: { sendTime: 'desc' },
-      select: { temp: true, sendTime: true },
-    });
-    return row ? { serial, channel, temp: row.temp, sendTime: row.sendTime } : null;
   }
 
   /**
@@ -205,11 +145,6 @@ export class SseService {
   async handleTelemetryCreated(payload: unknown): Promise<void> {
     const location = await this.locationOf((payload as { serial?: unknown })?.serial);
     this.broadcast('telemetry', payload, location);
-  }
-
-  @OnEvent(AppEvents.TELEMETRY_REALTIME)
-  handleTelemetryRealtime(payload: RealtimeReading): void {
-    this.realtime$.next(payload);
   }
 
   @OnEvent(AppEvents.DEVICE_CHANGED)

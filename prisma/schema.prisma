@@ -292,6 +292,8 @@ model Notifications {
   probeId      String?  @map("probe_id")
   /// channel ดิบตามที่อุปกรณ์ส่งมา — fallback เมื่อ resolve probeId ไม่ได้
   probe        String?  @map("probe")
+  /// id ของแจ้งเตือนในระบบเดิม — กันแถวซ้ำจาก redeliver/replay/backfill (null = สร้างใน v2 เอง)
+  sourceId     String?  @map("source_id")
   hardware     Hardware @relation(fields: [serial], references: [serial])
   device       Devices? @relation(fields: [deviceId], references: [id])
   probeRef     Probes?  @relation(fields: [probeId], references: [id], onDelete: SetNull)
@@ -302,6 +304,8 @@ model Notifications {
   @@index([deviceId, createAt])
   @@index([probeId, createAt])
   @@index([deviceId, isRead])
+  // unique ของ hypertable ต้องมี partition column (create_at) อยู่ใน key
+  @@unique([sourceId, createAt])
   @@map("notifications")
 }
 

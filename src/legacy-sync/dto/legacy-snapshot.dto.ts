@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  IsDefined,
   IsBoolean,
   IsDate,
   IsIn,
@@ -8,6 +9,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  ValidateNested,
 } from 'class-validator';
 import { Day } from '../../generated/prisma/client';
 
@@ -65,6 +67,35 @@ export class LegacyDeviceDto extends LegacyRowDto {
   @IsBoolean() online!: boolean;
   @IsOptional() @IsString() tag?: string | null;
   @IsOptional() @IsString() token?: string | null;
+}
+
+/**
+ * payload ของ `legacy.device.swapped` — `changeDevice` ของระบบเดิมย้ายจุดติดตั้ง (`staticName`)
+ * ข้ามแถวสองแถวใน transaction เดียว ซึ่ง snapshot รายแถวแสดงไม่ได้ (สถานะกลางทางชน unique
+ * และแยกจากการเปลี่ยนชื่อธรรมดาไม่ออก) relay จึงรวมเป็น message เดียว
+ */
+export class LegacyDeviceSwappedDto {
+  /** จุดติดตั้งที่ถูกเปลี่ยนกล่อง */
+  @IsString()
+  @IsNotEmpty()
+  staticName!: string;
+
+  /** แถวของกล่องตัวเก่า (สถานะหลังสลับ — ได้ staticName ใหม่ที่ไม่ใช่หน้างาน) */
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => LegacyDeviceDto)
+  removed!: LegacyDeviceDto;
+
+  /** แถวของกล่องตัวใหม่ (สถานะหลังสลับ — ถือ `staticName` นี้) */
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => LegacyDeviceDto)
+  installed!: LegacyDeviceDto;
+
+  /** เวลาที่สลับ ใช้เทียบ LWW และเป็นเวลาของประวัติการติดตั้ง */
+  @Type(() => Date)
+  @IsDate()
+  updateAt!: Date;
 }
 
 const DAYS = Object.values(Day);
