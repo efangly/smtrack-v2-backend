@@ -35,8 +35,9 @@ async function main(): Promise<void> {
       if (!pair) {
         throw new Error(`queue ต้องเป็นหนึ่งใน: ${replayable.map((p) => p.queue).join(', ')}`);
       }
-      const moved = await replayQueue(ch, pair.deadLetterQueue, pair.queue);
+      const { moved, stamped } = await replayQueue(ch, pair.deadLetterQueue, pair.queue);
       console.log(`replayed ${moved} message(s): ${pair.deadLetterQueue} → ${pair.queue}`);
+      if (stamped) console.log(`เติม createAt จากเวลาเข้า DLQ ให้แจ้งเตือน ${stamped} รายการ`);
     } else {
       let total = 0;
       for (const pair of pairs) {
