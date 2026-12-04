@@ -257,6 +257,8 @@ trigger อยู่ใน transaction ของระบบเดิม **ถ�
    kubectl -n smtrack exec deploy/smtrack-v2-backend -- node dist/cli/legacy-dlq replay log_queue
    kubectl -n smtrack exec deploy/smtrack-v2-backend -- node dist/cli/legacy-dlq
    ```
+   แจ้งเตือนของระบบเดิมไม่มีเวลาติดมา `replay` จะเติม `createAt` จากเวลาที่ข้อความเข้า DLQ ให้
+   ต้องใช้ image ที่มีความสามารถนี้ (คำสั่งจะรายงานจำนวนที่เติม และหยุดทันทีถ้าเจอแจ้งเตือนที่หาเวลาไม่ได้)
    **ห้าม replay `device_online_queue_dlq`** สถานะเก่าจะทับสถานะล่าสุด ตรวจสาเหตุแล้วค่อยล้าง
 2. reconcile โดยยังไม่นับ log (วันแรก v2 ยังมี log ของเมื่อวานไม่ครบ) จาก checkout ของ repo backend
    หรือ Job ที่คัดลอกจาก CronJob แล้วเปลี่ยน args เป็น `["--skip-logs"]`:

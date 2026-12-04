@@ -1,4 +1,4 @@
-import type { ConfirmChannel } from 'amqplib';
+import type { ConfirmChannel, MessagePropertyHeaders } from 'amqplib';
 import type { AppConfig } from '../config/configuration';
 
 export interface QueuePair {
@@ -51,6 +51,59 @@ export async function skipHead(
   }
 }
 
+const NOTIFICATION_PATTERN = 'device-notification';
+const BANGKOK_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+/** เวลาที่ broker ย้ายข้อความออกจาก `queue` เข้า DLQ (วินาทีแบบ epoch) จาก header x-death */
+function deadLetteredAt(headers: MessagePropertyHeaders | undefined, queue: string) {
+  const death = headers?.['x-death']?.find((entry) => entry.queue === queue);
+  const time = death?.time as { value?: unknown } | undefined;
+  return typeof time?.value === 'number' ? time.value : undefined;
+}
+
+export interface StampResult {
+  content: Buffer;
+  /** stamped = เติมเวลาให้แล้ว, unstamped = เป็นแจ้งเตือนที่ไม่มีเวลาและหาเวลาไม่ได้ */
+  outcome: 'stamped' | 'unstamped' | 'unchanged';
+}
+
+/**
+ * `device-notification` ของระบบเดิมไม่มี createAt — replay ตรง ๆ จะได้เวลาตอน replay
+ * จึงเติมเวลาที่ข้อความเข้า DLQ (ใกล้เวลาที่เข้ามาจริง) ให้ก่อน เป็นเวลาไทยแบบไม่มี timezone
+ * ตามรูปแบบที่ระบบเดิมส่ง (ดู normalizeToUtcIso)
+ */
+export function stampNotificationTime(
+  content: Buffer,
+  headers: MessagePropertyHeaders | undefined,
+  queue: string,
+): StampResult {
+  let body: { pattern?: unknown; data?: Record<string, unknown> };
+  try {
+    body = JSON.parse(content.toString()) as typeof body;
+  } catch {
+    return { content, outcome: 'unchanged' };
+  }
+  const data = body?.data;
+  if (body?.pattern !== NOTIFICATION_PATTERN || !data || typeof data !== 'object') {
+    return { content, outcome: 'unchanged' };
+  }
+  if (data.createAt) return { content, outcome: 'unchanged' };
+
+  const seconds = deadLetteredAt(headers, queue);
+  if (seconds === undefined) return { content, outcome: 'unstamped' };
+
+  const createAt = new Date(seconds * 1000 + BANGKOK_OFFSET_MS).toISOString().replace('Z', '');
+  return {
+    content: Buffer.from(JSON.stringify({ ...body, data: { ...data, createAt } })),
+    outcome: 'stamped',
+  };
+}
+
+export interface ReplayResult {
+  moved: number;
+  stamped: number;
+}
+
 /**
  * ย้าย message จาก DLQ กลับเข้า queue เดิม — จำกัดตามจำนวน ณ ตอนเริ่ม เพื่อไม่ให้ message
  * ที่พังซ้ำวนกลับมาถูก replay ไม่จบ และ ack ต้นทางหลัง broker ยืนยันปลายทางแล้วเท่านั้น
@@ -59,20 +112,33 @@ export async function replayQueue(
   channel: ConfirmChannel,
   from: string,
   to: string,
-): Promise<number> {
+): Promise<ReplayResult> {
   const { messageCount } = await channel.checkQueue(from);
   await channel.checkQueue(to);
-  let moved = 0;
-  while (moved < messageCount) {
+  const result: ReplayResult = { moved: 0, stamped: 0 };
+  while (result.moved < messageCount) {
     const message = await channel.get(from, { noAck: false });
     if (!message) break;
-    channel.sendToQueue(to, message.content, {
+    const { content, outcome } = stampNotificationTime(
+      message.content,
+      message.properties.headers,
+      to,
+    );
+    if (outcome === 'unstamped') {
+      // ย้ายแล้วย้อนไม่ได้ — คืนเข้า DLQ แล้วหยุด ให้คนตรวจ header ก่อน
+      channel.nack(message, false, true);
+      throw new Error(
+        `หยุด replay: แจ้งเตือนไม่มีเวลาและหาจาก x-death ไม่ได้ (ย้ายไปแล้ว ${result.moved} ข้อความ)`,
+      );
+    }
+    channel.sendToQueue(to, content, {
       persistent: true,
       contentType: message.properties.contentType,
     });
     await channel.waitForConfirms();
     channel.ack(message);
-    moved++;
+    result.moved++;
+    if (outcome === 'stamped') result.stamped++;
   }
-  return moved;
+  return result;
 }
