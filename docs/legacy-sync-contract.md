@@ -168,6 +168,18 @@ probe ต้องมาหลัง device ของ serial นั้น (relay
 > ⚠️ ยังไม่พร้อมใช้: backfill ประวัติ log/notification รอผลตรวจกฎเวลาบนข้อมูลจริง ห้ามใช้ SQL copy ตรง ๆ
 > จนกว่าจะยืนยันว่าเวลาตรงกับแถว live
 
+### เติม log ย้อนหลัง (เมื่อ v2 รับ log ไม่ครบ)
+
+เช่น มี consumer ตัวอื่นแย่ง `log_queue` ทำให้ v2 ได้ log ไม่ครบ หลังหยุดตัวนั้นแล้วเติมด้วย
+`node dist/cli/legacy-log-backfill --from=YYYY-MM-DD [--to=YYYY-MM-DD] [--dry-run] [--concurrency=8]`
+
+- ช่วงเป็นวัน UTC `[from, to)` ไม่รวมวันนี้ อ่านอย่างเดียวจาก `SOURCE_LOG_DATABASE_URL` (smtrack-log)
+- เติมเฉพาะ (serial, วัน) ที่ v2 มีน้อยกว่าระบบเดิม เขียนผ่าน `TelemetryService.ingest()` ตัวเดียวกับทางรับสด
+  เวลาจึงตรงกับแถว live และแถวซ้ำ `(serial, probe, sendTime)` ถูกข้าม — รันซ้ำได้ปลอดภัย
+- `--dry-run` นับอย่างเดียว ตอนจบนับเทียบอีกรอบ exit 1 ถ้ายังขาด
+- ประทับจุดติดตั้งตามจุดปัจจุบันของกล่อง ถ้ากล่องถูกเปลี่ยนจุดในช่วงที่เติม ให้ตรวจก่อน
+- ไม่เติม notification และสถานะ online (สถานะเดินตามข้อความถัดไปของเครื่องเอง)
+
 ## 6. การตรวจความครบถ้วน
 
 - **DLQ**: `node dist/cli/legacy-dlq` แสดงจำนวนค้างของ DLQ ทั้งหมดและ exit 1 ถ้ามีค้าง (ใช้ alert ของ CronJob ที่ Failed)
