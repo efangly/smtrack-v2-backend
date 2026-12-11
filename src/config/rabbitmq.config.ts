@@ -3,6 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from './configuration';
 
 /**
+ * จำกัด unacked ต่อ consumer — ถ้าไม่ตั้ง broker จะดัน backlog ทั้งคิวเข้า process จน heap เต็ม (OOM → crashloop)
+ */
+const rmqPrefetchCount = (config: ConfigService): number =>
+  config.get<number>('rabbitmq.prefetchCount') ?? 1;
+
+/**
  * สร้าง options สำหรับ RabbitMQ microservice transport
  * ใช้สำหรับ consume event ภายใน (เช่น device online/offline status) ไม่ใช่การสื่อสารกับอุปกรณ์โดยตรง
  */
@@ -12,6 +18,7 @@ export const buildRmqOptions = (config: ConfigService): RmqOptions => ({
     urls: [config.get<string>('rabbitmqUrl') ?? 'amqp://localhost:5672'],
     queue: config.get<string>('rabbitmq.deviceOnlineQueue') ?? 'device_online_queue',
     queueOptions: { durable: true },
+    prefetchCount: rmqPrefetchCount(config),
     noAck: false,
   },
 });
@@ -26,6 +33,7 @@ export const buildRmqLogOptions = (config: ConfigService): RmqOptions => ({
     urls: [config.get<string>('rabbitmqUrl') ?? 'amqp://localhost:5672'],
     queue: config.get<string>('rabbitmq.logQueue') ?? 'log_queue',
     queueOptions: { durable: true },
+    prefetchCount: rmqPrefetchCount(config),
     noAck: false,
   },
 });
