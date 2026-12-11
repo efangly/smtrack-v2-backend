@@ -19,6 +19,8 @@ export interface AppConfig {
     deviceOnlineQueue: string;
     logQueue: string;
     fcmQueue: string;
+    /** จำนวน message unacked สูงสุดต่อ consumer (log_queue / device_online_queue) กัน backlog ถูกดันเข้า heap ทีเดียว */
+    prefetchCount: number;
   };
   /** legacy sync (ADR-0007) — ชั่วคราวจนถึง cutover */
   legacySync: {
@@ -100,6 +102,10 @@ export default (): AppConfig => ({
     deviceOnlineQueue: process.env.RABBITMQ_DEVICE_ONLINE_QUEUE ?? 'device_online_queue',
     logQueue: process.env.RABBITMQ_LOG_QUEUE ?? 'log_queue',
     fcmQueue: process.env.RABBITMQ_FCM_QUEUE ?? 'fcm_notification_queue',
+    prefetchCount:
+      Number(process.env.RABBITMQ_PREFETCH_COUNT) > 0
+        ? Number(process.env.RABBITMQ_PREFETCH_COUNT)
+        : 1,
   },
   legacySync: {
     enabled: process.env.LEGACY_SYNC_ENABLED === 'true',
