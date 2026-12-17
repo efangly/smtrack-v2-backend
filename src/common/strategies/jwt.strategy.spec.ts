@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtStrategy } from './jwt.strategy';
 
@@ -12,6 +12,7 @@ describe('JwtStrategy', () => {
     tenantId: 't1',
     departmentIds: ['OPD', 'ICU'],
     typ: 'access',
+    products: ['smtrack', 'tlog'],
   };
 
   it('แปลง claim ของ auth-service เป็น scope — ไม่ส่ง tenantId/departmentIds ดิบต่อ', async () => {
@@ -39,5 +40,17 @@ describe('JwtStrategy', () => {
   it('token เก่าแบบ wardId ไม่มี tenant จึงถูกปฏิเสธ', async () => {
     const legacy = { id: 'u1', name: 'user', role: 'USER', wardId: 'OPD', typ: 'access' };
     await expect(strategy.validate(legacy)).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('ปฏิเสธ token ที่ไม่มี claim products ด้วย 401 เพื่อให้ client refresh', async () => {
+    await expect(strategy.validate({ ...claims, products: undefined })).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
+
+  it.each([[[]], [['tlog']]])('403 เมื่อ tenant ไม่ได้เปิด product นี้ (%j)', async (products) => {
+    await expect(strategy.validate({ ...claims, products })).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
   });
 });

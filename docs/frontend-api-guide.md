@@ -68,7 +68,7 @@ Two independent bearer schemes, both plain JWT (`passport-jwt`), never mix them 
 
 | Scheme | Header | Signed with | Payload | Used by |
 |---|---|---|---|---|
-| User JWT (Swagger security name `jwt`) | `Authorization: Bearer <token>` | `JWT_SECRET` | `{ id, name, role, tenantId, departmentIds, departmentScope?, typ: 'access' }` (issued by the auth service; a token whose `typ` is not `access`, or a non-SUPER/SERVICE token without `tenantId`, is rejected with 401) | Every human-facing endpoint (dashboard, admin CRUD) |
+| User JWT (Swagger security name `jwt`) | `Authorization: Bearer <token>` | `JWT_SECRET` | `{ id, name, role, tenantId, departmentIds, departmentScope?, products, typ: 'access' }` (issued by the auth service; a token whose `typ` is not `access`, or a non-SUPER/SERVICE token without `tenantId`, is rejected with 401; a token without `products` gets 401 and one whose `products` lacks `smtrack` gets 403) | Every human-facing endpoint (dashboard, admin CRUD) |
 | Device token (Swagger security name `device`) | `Authorization: Bearer <token>` | `DEVICE_SECRET` | `{ sn }` (hardware serial) | `POST /log/logday`, `POST /log/notifications` only — device-originated ingest |
 
 **Roles** (`role` field, enum): `SUPER, SERVICE, ADMIN, USER, LEGACY_ADMIN, LEGACY_USER, GUEST`.

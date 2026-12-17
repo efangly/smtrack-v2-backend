@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { JwtPayloadDto } from '../dto/payload.dto';
 import { scopeFromClaims } from '../auth/access-scope';
+import { assertProductEnabled } from '../auth/product-access';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
@@ -21,6 +22,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     if (payload?.typ !== 'access') {
       throw new UnauthorizedException('invalid token type');
     }
+    assertProductEnabled(payload.products);
     const scope = scopeFromClaims(payload);
     if (!scope) {
       throw new UnauthorizedException('token has no tenant');

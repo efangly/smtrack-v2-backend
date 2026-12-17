@@ -30,6 +30,8 @@ export interface UserClaims {
   departmentIds: string[];
   /** claim ที่ auth-service ยังไม่ออกให้ (docs/auth-service-claim-spec.md) — ไม่ส่ง = ตาม departmentIds */
   departmentScope?: 'ALL' | 'SELECTED';
+  /** product ที่ tenant เปิดใช้ — ต้องมี 'smtrack' ถึงจะเข้า service นี้ได้ */
+  products: string[];
   typ: string;
 }
 
@@ -43,6 +45,7 @@ const DEFAULT_USER: UserClaims = {
   role: 'SUPER',
   tenantId: E2E_TENANT,
   departmentIds: ['OPD'],
+  products: ['smtrack'],
   typ: 'access',
 };
 
