@@ -76,7 +76,8 @@ Two independent bearer schemes, both plain JWT (`passport-jwt`), never mix them 
 - **Tenant/department scoping** (ADR-0004, `src/common/auth/access-scope.ts`) applies to every device-related read and write — devices, config, probes, telemetry, logday, graph, notifications, mobile and SSE:
   - `SUPER`/`SERVICE`: every tenant.
   - `ADMIN`/`LEGACY_ADMIN`: every department of their own `tenantId`.
-  - `USER`/`LEGACY_USER`/`GUEST`: their `departmentIds` within their `tenantId` (none = sees nothing), or the whole tenant when the token carries `departmentScope: 'ALL'` (not issued by the auth service yet — `docs/auth-service-claim-spec.md`).
+  - `USER`/`LEGACY_USER`: their `departmentIds` within their `tenantId` (none = sees nothing), or the whole tenant when the token carries `departmentScope: 'ALL'` (not issued by the auth service yet — `docs/auth-service-claim-spec.md`).
+  - `GUEST` (self-registered app accounts): only the demo tenant (`GUEST_TENANT_ID`), whatever the token says. **Read-only**: any method other than `GET`/`HEAD`/`OPTIONS` sent with a GUEST token answers **403**, and so does every request while `GUEST_TENANT_ID` is unset.
   - Anything outside the caller's scope answers **404** (as if it did not exist), never 403 — except creating/moving a device into a tenant/department you can't see, which is **403**.
   - Devices that have no `tenantId` yet (before `scripts/backfill-tenant` runs) are visible to SUPER/SERVICE only.
 
@@ -223,10 +224,15 @@ Note: `POST /logday` is one of 3 parallel ingest paths (HTTP here, MQTT `devices
 | DELETE | `/backup/restores/:month` | clear a restored month from the DB (object storage files untouched) |
 
 ### Mobile (`src/mobile/mobile.controller.ts`) — class-level `JwtAuthGuard`
-| Method | Path | Returns |
-|---|---|---|
-| GET | `/mobile` | `mobileService.findNotification(req.user)` |
-| GET | `/mobile/department/:departmentId` | `mobileService.findByDepartment(departmentId, req.user)` — devices of that department within the caller's scope (empty list when outside it) |
+The mobile app only shows the **last 24 hours** (rolling window). All routes use the tenant/department scoping of §4.
+
+| Method | Path | Query | Returns |
+|---|---|---|---|
+| GET | `/mobile` | `page?` (default 1), `limit?` (default 20, max 100), `deviceId?` | Paginated (`data` + `meta`) notifications of the last 24h, newest first. Each item is a `Notifications` row plus `deviceName` (nullable). Use `deviceId` on the device detail screen; a `deviceId` outside your scope gives an empty list |
+| GET | `/mobile/department/:departmentId` | — | Devices of that department (empty list when outside your scope). Each has `probe[]` with `log[]` (the latest reading within 24h, **empty if the probe sent nothing**) and `notificationCount` (last 24h). The notification list is not embedded |
+| GET | `/mobile/device/:serialOrName/graph` | — | One series per probe for the last 24h: `{ probeId, channel, name, tempMin, tempMax, humiMin, humiMax, points: [{ sendTime, tempDisplay, humidityDisplay }] }`, raw points (not averaged), oldest first. A `channel: "unassigned"` series (`probeId: null`) appears when some readings belong to no probe. **404** outside your scope |
+
+For 24h totals per category use `GET /notifications/dashboard/count`. `GET /notifications/unread-count` counts all time, so it is not a good app badge.
 
 Note: there is **no FCM token registration endpoint** here despite the architecture doc mentioning one — `src/fcm/` has a service only, no controller. If mobile push registration is needed, it doesn't exist in this backend yet; check with backend team before assuming it exists.
 
