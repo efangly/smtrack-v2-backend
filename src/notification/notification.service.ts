@@ -203,14 +203,25 @@ export class NotificationService implements OnModuleInit {
       { 'device.serial': notification.serial },
       async () => {
         try {
+          // ผู้รับเลือกตาม scope ของจุดติดตั้ง — FCM service สร้าง condition จาก tenant/department นี้
+          const { tenantId, departmentId } = await this.assignments.resolveLocation(
+            notification.serial,
+          );
+          const device = await this.prisma.devices.findUnique({
+            where: { serial: notification.serial },
+            select: { name: true, staticName: true },
+          });
+          const deviceName = device?.name || device?.staticName;
           await this.rabbitmqService.emit(FCM_PUSH_PATTERN, {
             serial: notification.serial,
+            ...(deviceName ? { deviceName } : {}),
+            ...(tenantId ? { tenantId } : {}),
+            ...(departmentId ? { departmentId } : {}),
             notification: { title: notification.message, body: notification.detail },
             data: {
               serial: notification.serial,
               notificationId: notification.id,
-              // topic เป็นระดับกล่อง (device_{serial}) ให้ FCM service ปลายทางสร้างเอง — probe ไปเป็น data
-              // ให้ mobile กรอง/ชี้จุดเองว่าเป็น probe ไหน ไม่แตก topic ต่อ probe
+              // probe ไปเป็น data ให้ mobile ชี้จุดเองว่าเป็น probe ไหน ไม่ได้ใช้เลือกผู้รับ
               ...(notification.probe ? { probe: notification.probe } : {}),
               ...(notification.probeId ? { probeId: notification.probeId } : {}),
             },

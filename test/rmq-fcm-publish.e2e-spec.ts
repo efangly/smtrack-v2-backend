@@ -111,6 +111,9 @@ describe('RabbitMQ FCM publish (e2e, real broker)', () => {
     expect(FcmPushCaptureController.received).toHaveLength(1);
     const [received] = FcmPushCaptureController.received;
     expect(received.serial).toBe(serial);
+    // ใช้เลือกผู้รับและเป็นหัวข้อ push
+    expect(received).toHaveProperty('deviceName');
+    expect(received).toHaveProperty('departmentId');
     expect(received.notification).toEqual({
       title: 'Temperature high',
       body: 'temp 8.5C exceeded threshold',

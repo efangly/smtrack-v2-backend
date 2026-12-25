@@ -186,7 +186,29 @@ describe('NotificationService', () => {
       expect(createArg()).toMatchObject({ deviceId: null, probeId: null, probe: '2' });
     });
 
-    it('probe ติดไปใน data ของ FCM (topic ยังเป็นระดับกล่อง ไม่แตกต่อ probe)', async () => {
+    it('payload ของ FCM มีชื่ออุปกรณ์และ tenant/department ของจุดติดตั้งให้ปลายทางเลือกผู้รับ', async () => {
+      await service.create({ serial: 'SN-1', message: 'AC/OFF' });
+
+      expect(rabbitmq.emit.mock.calls[0][1]).toMatchObject({
+        deviceName: 'Fridge A',
+        tenantId: OPD.tenantId,
+        departmentId: OPD.departmentId,
+      });
+    });
+
+    it('กล่องที่ไม่ได้ติดตั้ง → payload ไม่มี tenant/department/ชื่ออุปกรณ์', async () => {
+      assignments.resolveLocation.mockResolvedValue({ tenantId: null, departmentId: null });
+      prisma.devices.findUnique.mockResolvedValue(null);
+
+      await service.create({ serial: 'SN-1', message: 'AC/OFF' });
+
+      const payload = rabbitmq.emit.mock.calls[0][1];
+      expect(payload).not.toHaveProperty('tenantId');
+      expect(payload).not.toHaveProperty('departmentId');
+      expect(payload).not.toHaveProperty('deviceName');
+    });
+
+    it('probe ติดไปใน data ของ FCM', async () => {
       prisma.notifications.create.mockResolvedValue({
         ...baseNotif,
         probe: '2',
