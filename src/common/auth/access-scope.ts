@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
  * ไม่อ่าน claim ตรง ๆ เพื่อให้ payload ของ auth-service เปลี่ยนได้โดยแก้ที่เดียว (ADR-0004)
  *
  * - GLOBAL: SUPER/SERVICE เห็นทุก tenant
+ * - GUEST: เห็นเฉพาะ tenant demo (`GUEST_TENANT_ID`) ไม่ว่า token จะระบุอะไรมา
  * - TENANT + 'ALL': เห็นทุก department ใน tenant ตัวเอง (ADMIN หรือ user ที่ได้สิทธิ์ทั้ง tenant)
  * - TENANT + string[]: เห็นเฉพาะ department ที่ระบุใน tenant ตัวเอง (ว่าง = ไม่เห็นอะไรเลย)
  */
@@ -38,7 +39,11 @@ export interface ScopeClaims {
 }
 
 /** คืน null ถ้า role ที่ต้องมี tenant แต่ token ไม่มี tenant — ผู้เรียกต้องปฏิเสธ ไม่ใช่ให้เห็นทุกอย่าง */
-export function scopeFromClaims(claims: ScopeClaims): AccessScope | null {
+export function scopeFromClaims(claims: ScopeClaims, guestTenantId?: string): AccessScope | null {
+  // GUEST สมัครเองจากแอปได้ จึงไม่เชื่อ tenant/department ใน token — ไม่ได้ตั้งค่า tenant demo = ไม่ให้เข้า
+  if (claims.role === 'GUEST') {
+    return guestTenantId ? { kind: 'TENANT', tenantId: guestTenantId, departments: 'ALL' } : null;
+  }
   if (GLOBAL_ROLES.has(claims.role)) return { kind: 'GLOBAL' };
 
   const tenantId = typeof claims.tenantId === 'string' ? claims.tenantId : '';

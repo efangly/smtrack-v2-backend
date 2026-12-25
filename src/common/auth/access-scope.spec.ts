@@ -12,7 +12,7 @@ describe('scopeFromClaims', () => {
     expect(scopeFromClaims({ role, tenantId: 'T1', departmentIds: ['OPD'] })).toEqual(tenantAll);
   });
 
-  it.each(['USER', 'LEGACY_USER', 'GUEST'])(
+  it.each(['USER', 'LEGACY_USER'])(
     '%s เห็นตาม departmentIds เมื่อไม่มี departmentScope',
     (role) => {
       expect(scopeFromClaims({ role, tenantId: 'T1', departmentIds: ['OPD', 'ICU'] })).toEqual(
@@ -20,6 +20,16 @@ describe('scopeFromClaims', () => {
       );
     },
   );
+
+  it('GUEST เห็นเฉพาะ tenant demo ไม่สน claim ใน token', () => {
+    const claims = { role: 'GUEST', tenantId: 'T1', departmentIds: ['OPD'] };
+    expect(scopeFromClaims(claims, 'DEMO')).toEqual({
+      kind: 'TENANT',
+      tenantId: 'DEMO',
+      departments: 'ALL',
+    });
+    expect(scopeFromClaims(claims)).toBeNull();
+  });
 
   it("user ที่ได้ departmentScope='ALL' เห็นทั้ง tenant", () => {
     expect(
