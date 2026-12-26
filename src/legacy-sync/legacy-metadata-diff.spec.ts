@@ -86,6 +86,12 @@ describe('diffMetadata', () => {
     ]);
   });
 
+  it('กล่องของ tenant สาธิตมีเฉพาะใน v2 ได้', () => {
+    const demo = { ...v2Device, id: 'demo', staticName: 'V2-Demo', tenantId: 'TID-DEMO-APP' };
+
+    expect(diffMetadata(legacy(), v2({ devices: [v2Device, demo] }))).toEqual([]);
+  });
+
   it('จุดว่างที่เกินใน v2 เป็น warn แต่จุดที่มีกล่องเป็น error', () => {
     const findings = diffMetadata(
       legacy(),

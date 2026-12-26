@@ -24,6 +24,9 @@ import type { LegacyEntity } from './legacy-sync.service';
 
 export type Row = Record<string, unknown>;
 
+/** tenant สาธิตสร้างใน v2 เอง กล่องของมันไม่มีในระบบเดิมโดยตั้งใจ */
+const DEMO_TENANT_ID = 'TID-DEMO-APP';
+
 export interface Finding {
   entity: LegacyEntity;
   /** staticName, `staticName#channel`, seq หรือ id ตาม entity */
@@ -148,7 +151,7 @@ function compareDevices(legacy: Row[], v2: Row[]): Finding[] {
 
   const legacySites = new Set(legacy.map((row) => text(row.staticName)));
   for (const [key, row] of bySite) {
-    if (legacySites.has(key)) continue;
+    if (legacySites.has(key) || row.tenantId === DEMO_TENANT_ID) continue;
     if (row.serial === null) {
       add(key, 'warn', 'จุดว่างที่มีเฉพาะใน v2 (v2 ไม่ลบจุดติดตั้ง)');
     } else {
