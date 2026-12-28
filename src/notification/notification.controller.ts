@@ -14,7 +14,11 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Notifications } from '../generated/prisma/client';
-import { NotificationService, NotificationDashboardCount } from './notification.service';
+import {
+  NotificationService,
+  NotificationListItem,
+  NotificationDashboardCount,
+} from './notification.service';
 import { CreateNotificationDto } from './dto/create-notification.dto';
 import { UpdateNotificationDto } from './dto/update-notification.dto';
 import { DeviceJwtAuthGuard } from '../common/guards/device.guard';
@@ -49,7 +53,7 @@ export class NotificationController {
   findAll(
     @Query() query: NotificationQueryDto,
     @Req() req: Request & { user: JwtPayloadDto },
-  ): Promise<Paginated<Notifications>> {
+  ): Promise<Paginated<NotificationListItem>> {
     return this.notificationService.findAll(query, req.user);
   }
 

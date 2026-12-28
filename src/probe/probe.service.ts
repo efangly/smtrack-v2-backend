@@ -24,6 +24,8 @@ export interface ProbeTelemetrySnapshot {
   door1: boolean | null;
   door2: boolean | null;
   door3: boolean | null;
+  plug: boolean | null;
+  battery: number | null;
   sendTime: Date | null;
 }
 
@@ -99,17 +101,19 @@ export class ProbeService {
     });
     if (probes.length === 0) return [];
 
-    // "แถวล่าสุดต่อ probeId" ในคิวรีเดียวด้วย distinct — ต้อง orderBy field ที่ distinct
-    // ก่อน sendTime desc (Prisma greatest-n-per-group pattern)
-    const latestLogs = await this.prisma.logDays.findMany({
-      where: { probeId: { in: probes.map((p) => p.id) } },
-      orderBy: [{ probeId: 'asc' }, { sendTime: 'desc' }],
-      distinct: ['probeId'],
-    });
-    const byProbeId = new Map(latestLogs.map((log) => [log.probeId as string, log]));
+    // ยิง LIMIT 1 ต่อ probe (index deviceId, probeId, sendTime) — ห้ามใช้ distinct ของ Prisma
+    // เพราะไม่ได้เปิด nativeDistinct จึงดึง log ทั้งประวัติมาคัดในหน่วยความจำ
+    const latestLogs = await Promise.all(
+      probes.map((probe) =>
+        this.prisma.logDays.findFirst({
+          where: { deviceId, probeId: probe.id },
+          orderBy: { sendTime: 'desc' },
+        }),
+      ),
+    );
 
-    return probes.map((probe) => {
-      const log = byProbeId.get(probe.id);
+    return probes.map((probe, i) => {
+      const log = latestLogs[i];
       return {
         id: probe.id,
         channel: probe.channel,
@@ -123,6 +127,8 @@ export class ProbeService {
         door1: log?.door1 ?? null,
         door2: log?.door2 ?? null,
         door3: log?.door3 ?? null,
+        plug: log?.plug ?? null,
+        battery: log?.battery ?? null,
         sendTime: log?.sendTime ?? null,
       };
     });

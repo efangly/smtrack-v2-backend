@@ -10,6 +10,7 @@ import { Paginated } from '../common/pagination/paginated.dto';
 import { paginationSkip, toPaginated } from '../common/pagination/paginate.util';
 import { resolveRange, TimeRange } from '../common/time/range.util';
 import { QueryMobileNotificationDto } from './dto/query-mobile-notification.dto';
+import { downsample } from './downsample.util';
 
 export type MobileNotification = Notifications & { deviceName: string | null };
 
@@ -98,13 +99,16 @@ export class MobileService {
     });
   }
 
-  /** กราฟย้อนหลัง 1 วันของจุดติดตั้ง — ค่าดิบทุกจุด ตัดเหลือเฉพาะ field ที่แอปใช้วาด */
+  /**
+   * กราฟย้อนหลัง 1 วันของจุดติดตั้ง — ตัดเหลือเฉพาะ field ที่แอปใช้วาด
+   * เส้นที่เกิน 300 จุดถูกลดจุดโดยคงค่า min/max ไว้ (ค่าดิบครบดูได้ที่ /graph ของ dashboard)
+   */
   async graph(serialOrName: string, user: JwtPayloadDto): Promise<MobileProbeSeries[]> {
     const deviceId = await this.assignments.resolveDeviceIdOrThrow(serialOrName, user.scope);
     const series = await this.graphService.series(deviceId, { range: TimeRange.DAY });
     return series.map((s) => ({
       ...s,
-      points: s.points.map(({ sendTime, tempDisplay, humidityDisplay }) => ({
+      points: downsample(s.points).map(({ sendTime, tempDisplay, humidityDisplay }) => ({
         sendTime,
         tempDisplay,
         humidityDisplay,

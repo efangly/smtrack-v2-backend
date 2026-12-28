@@ -17,7 +17,7 @@ describe('ProbeService', () => {
       delete: jest.Mock;
     };
     logDays: {
-      findMany: jest.Mock;
+      findFirst: jest.Mock;
     };
   };
   let events: { emit: jest.Mock };
@@ -36,7 +36,7 @@ describe('ProbeService', () => {
         delete: jest.fn(),
       },
       logDays: {
-        findMany: jest.fn(),
+        findFirst: jest.fn(),
       },
     };
     events = { emit: jest.fn() };
@@ -131,7 +131,7 @@ describe('ProbeService', () => {
       const result = await service.findLatestTelemetryByDevice('dev-1');
 
       expect(result).toEqual([]);
-      expect(prisma.logDays.findMany).not.toHaveBeenCalled();
+      expect(prisma.logDays.findFirst).not.toHaveBeenCalled();
     });
 
     it('มี 2 probes มี log ของ probe เดียว → probe ที่ไม่มี log ได้ค่า null ทั้งหมด', async () => {
@@ -139,27 +139,29 @@ describe('ProbeService', () => {
         { id: 'probe-1', channel: '1', name: 'P1', type: 'SHT-31', doorQty: 1 },
         { id: 'probe-2', channel: '2', name: 'P2', type: 'PT100', doorQty: 2 },
       ]);
-      prisma.logDays.findMany.mockResolvedValue([
-        {
-          probeId: 'probe-1',
-          temp: 4.5,
-          tempDisplay: 4.5,
-          humidity: 60,
-          humidityDisplay: 60,
-          door1: false,
-          door2: false,
-          door3: false,
-          sendTime: new Date('2026-01-01T00:00:00Z'),
-        },
-      ]);
+      prisma.logDays.findFirst.mockResolvedValueOnce({
+        probeId: 'probe-1',
+        temp: 4.5,
+        tempDisplay: 4.5,
+        humidity: 60,
+        humidityDisplay: 60,
+        door1: false,
+        door2: false,
+        door3: false,
+        plug: true,
+        battery: 87,
+        sendTime: new Date('2026-01-01T00:00:00Z'),
+      });
+      prisma.logDays.findFirst.mockResolvedValueOnce(null);
 
       const result = await service.findLatestTelemetryByDevice('dev-1');
 
-      expect(prisma.logDays.findMany).toHaveBeenCalledWith({
-        where: { probeId: { in: ['probe-1', 'probe-2'] } },
-        orderBy: [{ probeId: 'asc' }, { sendTime: 'desc' }],
-        distinct: ['probeId'],
-      });
+      for (const probeId of ['probe-1', 'probe-2']) {
+        expect(prisma.logDays.findFirst).toHaveBeenCalledWith({
+          where: { deviceId: 'dev-1', probeId },
+          orderBy: { sendTime: 'desc' },
+        });
+      }
       expect(result).toEqual([
         {
           id: 'probe-1',
@@ -174,6 +176,8 @@ describe('ProbeService', () => {
           door1: false,
           door2: false,
           door3: false,
+          plug: true,
+          battery: 87,
           sendTime: new Date('2026-01-01T00:00:00Z'),
         },
         {
@@ -189,6 +193,8 @@ describe('ProbeService', () => {
           door1: null,
           door2: null,
           door3: null,
+          plug: null,
+          battery: null,
           sendTime: null,
         },
       ]);

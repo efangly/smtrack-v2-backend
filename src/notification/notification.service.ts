@@ -39,6 +39,8 @@ export interface NotificationOrigin {
   createAt?: string;
 }
 
+export type NotificationListItem = Notifications & { deviceName: string | null };
+
 @Injectable()
 export class NotificationService implements OnModuleInit {
   private readonly logger = new Logger(NotificationService.name);
@@ -254,7 +256,7 @@ export class NotificationService implements OnModuleInit {
   async findAll(
     query: NotificationQueryDto,
     user: JwtPayloadDto,
-  ): Promise<Paginated<Notifications>> {
+  ): Promise<Paginated<NotificationListItem>> {
     const { conditions, key } = this.findCondition(user);
     const cacheKey = `${key}:${query.page ?? 1}:${query.limit ?? 20}`;
     const take = query.limit ?? 20;
@@ -269,7 +271,7 @@ export class NotificationService implements OnModuleInit {
         ...(query.severity ? { severity: query.severity.toLowerCase() } : {}),
       };
       const [data, total] = await Promise.all([
-        this.prisma.notifications.findMany({ take, skip, where, orderBy: { createAt: 'desc' } }),
+        this.findPage(where, take, skip),
         this.prisma.notifications.count({ where }),
       ]);
       return toPaginated(data, total, query);
@@ -278,7 +280,7 @@ export class NotificationService implements OnModuleInit {
       const contains = this.filterToMessageContains(query.filter);
       where = { ...where, message: { contains } };
       const [data, total] = await Promise.all([
-        this.prisma.notifications.findMany({ take, skip, where, orderBy: { createAt: 'desc' } }),
+        this.findPage(where, take, skip),
         this.prisma.notifications.count({ where }),
       ]);
       return toPaginated(data, total, query);
@@ -288,12 +290,28 @@ export class NotificationService implements OnModuleInit {
     // เขียน/อ่านผ่าน JSON.stringify/parse ทำให้ instanceof เช็คไม่ผ่านตอน cache hit
     const { data, total } = await this.redis.getOrSet(cacheKey, 15, async () => {
       const [data, total] = await Promise.all([
-        this.prisma.notifications.findMany({ take, skip, where, orderBy: { createAt: 'desc' } }),
+        this.findPage(where, take, skip),
         this.prisma.notifications.count({ where }),
       ]);
       return { data, total };
     });
     return toPaginated(data, total, query);
+  }
+
+  /** หนึ่งหน้าของรายการ พร้อมชื่อจุดติดตั้ง — แอปไม่ต้องไล่โหลด /devices มาจับคู่ชื่อเอง */
+  private async findPage(
+    where: Prisma.NotificationsWhereInput | undefined,
+    take: number,
+    skip: number,
+  ): Promise<NotificationListItem[]> {
+    const rows = await this.prisma.notifications.findMany({
+      take,
+      skip,
+      where,
+      include: { device: { select: { name: true } } },
+      orderBy: { createAt: 'desc' },
+    });
+    return rows.map(({ device, ...row }) => ({ ...row, deviceName: device?.name ?? null }));
   }
 
   /** สรุป dashboard เฉพาะ notification ย้อนหลัง 24 ชม. (rolling window) — ไม่นับทั้ง DB */
