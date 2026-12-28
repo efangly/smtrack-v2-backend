@@ -171,6 +171,24 @@ describe('Notifications (e2e)', () => {
     });
   });
 
+  describe('GET /notifications', () => {
+    it('แต่ละรายการมี deviceName ทั้งแบบปกติและแบบ filter', async () => {
+      for (const query of ['limit=5', 'limit=5&severity=info']) {
+        const res = await request(app.getHttpServer())
+          .get(`${API_PREFIX}/notifications?${query}`)
+          .set('Authorization', bearerUser());
+
+        expect(res.status).toBe(200);
+        const items = unwrap(res.body);
+        expect(items.length).toBeGreaterThan(0);
+        for (const item of items) {
+          expect(item.deviceName).toContain(E2E_PREFIX);
+          expect(item).not.toHaveProperty('device');
+        }
+      }
+    });
+  });
+
   describe('GET /notifications/:serial', () => {
     it('คืนรายการของ serial นั้น เรียงจากใหม่ไปเก่า', async () => {
       const res = await request(app.getHttpServer())

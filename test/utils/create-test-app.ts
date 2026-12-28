@@ -3,6 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module';
+import { useCompression } from '../../src/common/http/compression';
 import { HttpExceptionFilter } from '../../src/common/filters/http-exception.filter';
 import { ResponseInterceptor } from '../../src/common/interceptors/response.interceptor';
 import { RedisService } from '../../src/redis/redis.service';
@@ -173,6 +174,7 @@ export async function createTestApp(options: CreateTestAppOptions = {}): Promise
   const app = moduleRef.createNestApplication();
 
   // ต้องตรงกับ src/main.ts เป๊ะ ไม่งั้นเทส validation จะไม่สะท้อนพฤติกรรมจริง
+  useCompression(app);
   app.useGlobalPipes(
     new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: false }),
   );

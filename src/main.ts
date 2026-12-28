@@ -17,6 +17,7 @@ import {
   buildRmqOptions,
 } from './config/rabbitmq.config';
 import { buildGrpcOptions } from './config/grpc.config';
+import { useCompression } from './common/http/compression';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 
@@ -57,6 +58,7 @@ async function bootstrap(): Promise<void> {
     const logger = new NestLogger('Bootstrap');
     const config = app.get(ConfigService);
 
+    useCompression(app);
     app.useGlobalPipes(
       new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: false }),
     );

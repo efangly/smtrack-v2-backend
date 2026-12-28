@@ -3,7 +3,7 @@ import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { API_PREFIX, createTestApp, unwrap, waitFor } from './utils/create-test-app';
 import { bearerUser } from './utils/auth';
-import { buildDevices, cleanupByPrefix, seedDevice } from './fixtures/seed-data';
+import { buildDevices, cleanupByPrefix, seedDevice, serialFor } from './fixtures/seed-data';
 
 const PREFIX = 'E2E-PROBE-';
 
@@ -194,6 +194,30 @@ describe('Probes (e2e)', () => {
         return audits.length > 0;
       });
       expect(audits).toHaveLength(1);
+    });
+  });
+
+  describe('GET /devices/:deviceId/probes/telemetry', () => {
+    it('คืนแถวล่าสุดของแต่ละ probe พร้อม plug/battery', async () => {
+      const probe = await prisma.probes.findFirstOrThrow({
+        where: { deviceId },
+        orderBy: { channel: 'asc' },
+      });
+      const serial = serialFor(PREFIX, 1);
+      const row = { serial, deviceId, probeId: probe.id, probe: probe.channel };
+      await prisma.logDays.createMany({
+        data: [
+          { ...row, sendTime: new Date(Date.now() - 60_000), tempDisplay: 3, battery: 10 },
+          { ...row, sendTime: new Date(), tempDisplay: 4, battery: 90, plug: true },
+        ],
+      });
+
+      const res = await request(app.getHttpServer())
+        .get(`${API_PREFIX}/devices/${deviceId}/probes/telemetry`)
+        .set('Authorization', bearerUser());
+
+      expect(res.status).toBe(200);
+      expect(unwrap(res.body)[0]).toMatchObject({ tempDisplay: 4, battery: 90, plug: true });
     });
   });
 });
