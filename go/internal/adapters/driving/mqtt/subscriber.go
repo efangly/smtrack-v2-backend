@@ -18,15 +18,72 @@ import (
 	"github.com/efangly/smtrack-backend/internal/core/services"
 )
 
-// workers bounds the messages being handled; beyond it the broker is made to wait.
-const workers = 32
+const (
+	// workers bounds the messages being handled at once.
+	workers = 32
+	// backlog holds a burst, so that the broker is not left holding it. Only past
+	// this is the broker made to wait.
+	backlog = 20000
+	// qos 0 as NestJS subscribed. At 1 the broker caps what is waiting for the
+	// subscriber (Mosquitto: 20 in flight, 1000 queued) and drops the rest of a
+	// burst without telling anyone.
+	qos = 0
+)
 
 type handler func(ctx context.Context, serial string, payload map[string]any) error
 
 type Subscriber struct {
 	client paho.Client
-	slots  chan struct{}
-	busy   sync.WaitGroup
+	*pool
+}
+
+// pool runs jobs on a fixed number of workers, queueing the rest in memory.
+type pool struct {
+	jobs chan func()
+	stop chan struct{}
+	busy sync.WaitGroup
+}
+
+func newPool(workers, backlog int) *pool {
+	p := &pool{jobs: make(chan func(), backlog), stop: make(chan struct{})}
+	for range workers {
+		p.busy.Add(1)
+		go p.work()
+	}
+	return p
+}
+
+func (p *pool) work() {
+	defer p.busy.Done()
+	for {
+		select {
+		case job := <-p.jobs:
+			job()
+		case <-p.stop:
+			// What was acknowledged is still handled.
+			for {
+				select {
+				case job := <-p.jobs:
+					job()
+				default:
+					return
+				}
+			}
+		}
+	}
+}
+
+// add blocks while the backlog is full, and gives up once the pool is closing.
+func (p *pool) add(job func()) {
+	select {
+	case p.jobs <- job:
+	case <-p.stop:
+	}
+}
+
+func (p *pool) drain() {
+	close(p.stop)
+	p.busy.Wait()
 }
 
 // Filter shares a subscription between replicas, so each message is taken once.
@@ -53,7 +110,7 @@ func Options(cfg config.MQTT, clientID string) *paho.ClientOptions {
 }
 
 func Start(cfg config.MQTT, telemetry *services.Telemetry, diag *services.Diag) *Subscriber {
-	s := &Subscriber{slots: make(chan struct{}, workers)}
+	s := &Subscriber{pool: newPool(workers, backlog)}
 	routes := map[string]handler{
 		Filter("devices/+/log", cfg.SharedGroup, ""): func(ctx context.Context, serial string, payload map[string]any) error {
 			in, err := input.CreateTelemetry.Parse(payload)
@@ -79,7 +136,7 @@ func Start(cfg config.MQTT, telemetry *services.Telemetry, diag *services.Diag) 
 		SetCleanSession(cfg.CleanSession).
 		SetOnConnectHandler(func(c paho.Client) {
 			for filter, h := range routes {
-				token := c.Subscribe(filter, 1, s.receive(h))
+				token := c.Subscribe(filter, qos, s.receive(h))
 				go func() {
 					if token.Wait() && token.Error() != nil {
 						slog.Error("MQTT subscribe failed", "filter", filter, "error", token.Error().Error())
@@ -108,21 +165,18 @@ func record(schema input.Schema, save func(context.Context, string, domain.Patch
 	}
 }
 
-// receive hands a message to a worker. Nothing is redelivered on failure.
+// receive queues a message for a worker. Nothing is redelivered on failure.
 func (s *Subscriber) receive(h handler) paho.MessageHandler {
 	return func(_ paho.Client, m paho.Message) {
 		topic, body := m.Topic(), m.Payload()
-		s.slots <- struct{}{}
-		s.busy.Add(1)
-		go func() {
-			defer func() { <-s.slots; s.busy.Done() }()
+		s.add(func() {
 			err := handle(h, topic, body)
 			metrics.MQTT(topic, err)
 			if err != nil {
 				slog.Error("MQTT handler error", "topic", topic, "error", err.Error())
 				slog.Debug("offending payload", "topic", topic, "payload", string(body))
 			}
-		}()
+		})
 	}
 }
 
@@ -147,8 +201,8 @@ func handle(h handler, topic string, body []byte) (err error) {
 	return h(ctx, parts[1], payload)
 }
 
-// Close stops taking messages and waits for those in hand.
+// Close stops taking messages and finishes those already taken.
 func (s *Subscriber) Close() {
 	s.client.Disconnect(250)
-	s.busy.Wait()
+	s.drain()
 }

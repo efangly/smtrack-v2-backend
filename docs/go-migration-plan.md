@@ -69,6 +69,8 @@ graph, logday, mobile, archive export/restore, restored window, `archive-job`
 **สถานะ:** ขั้น 4 เสร็จแล้ว contract test ผ่านทั้งชุด (194 ข้อ, golden 101) และไฟล์ archive ตรงกับของ Node
 
 ### 5. สลับ
+
+ขั้นตอนจริง: [go-switch-runbook](./go-switch-runbook.md)
 1. contract test เขียวทั้งชุด และ load test ทาง ingest
 2. deploy Go แทน v2, เปลี่ยน Node เป็น legacy worker, ล้าง cache ใน Redis DB ของ v2
 3. รัน reconciliation ให้ผ่านตามเกณฑ์เดิม (3 วันติด) แล้วจึง cutover

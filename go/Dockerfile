@@ -1,4 +1,4 @@
-# Built from go/ as the context. Not deployed yet: see docs/go-migration-plan.md
+# Built from go/ as the context. Replaces the Node image at the switch: docs/go-switch-runbook.md
 FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS builder
 WORKDIR /app
 COPY go.mod go.sum ./

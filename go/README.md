@@ -8,7 +8,7 @@
 | 2 จัดการอุปกรณ์ | device (swap, assignment, audit), probe, config, adjust, repair, warranty, firmware, user audit |
 | 3 ingest / real-time | telemetry (MQTT, HTTP, RabbitMQ), online/offline, notification + fan-out, SSE, device-diag |
 | 4 รายงาน / archive | graph, logday, mobile, backup export/restore, restored window, `archive-job`, `/health/archive` |
-| 5 สลับ | ยังไม่เริ่ม |
+| 5 สลับ | เตรียมแล้ว ยังไม่สลับ ดู `docs/go-switch-runbook.md` |
 
 ## คำสั่ง
 
@@ -56,6 +56,9 @@ SERVER_CMD="$PWD/go/bin/server" npx jest --config ./test/jest-e2e.json --ci
 เดือนที่เคย archive แล้ว เมื่อ export ซ้ำจะผสานกับไฟล์เดิมเสมอ (แถวใน DB ชนะเมื่อ id ซ้ำ)
 
 ## ทางรับข้อความ
+
+MQTT subscribe ที่ QoS 0 เหมือน NestJS และพักข้อความไว้ในหน่วยความจำได้ 20,000 รายการก่อนให้ worker 32 ตัวทำ
+ที่ QoS 1 broker จะจำกัดข้อความที่ค้างส่ง แล้วทิ้งส่วนที่เกินของ burst โดยแอปไม่รู้
 
 - MQTT: `devices/+/log` และ `devices/+/{event,health}` (กลุ่ม `-diag`) แบบ shared subscription ทำพร้อมกันได้ 32 ข้อความ เกินนั้นให้ broker รอ
 - RabbitMQ: รูปแบบ `{"pattern","data"}` ของ NestJS ลองซ้ำเฉพาะ error ชั่วคราว ที่เหลือ nack ทิ้งไม่ requeue

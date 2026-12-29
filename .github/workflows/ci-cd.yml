@@ -50,7 +50,8 @@ jobs:
       - run: npm test -- --ci
       - run: npm run build
 
-  # Go rewrite (docs/go-migration-plan.md): tested here, not built or deployed until the switch
+  # Go rewrite (docs/go-migration-plan.md). Its image is built below; what runs is decided by the
+  # gitops manifests (docs/go-switch-runbook.md).
   go:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -81,7 +82,7 @@ jobs:
       - run: go build ./...
 
   image:
-    needs: test
+    needs: [test, go]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -121,6 +122,16 @@ jobs:
             ${{ env.IMAGE_REPO }}-migrate:${{ steps.meta.outputs.tag }}
             ${{ env.IMAGE_REPO }}-migrate:test
           cache-from: type=gha
+      - name: Build & push Go (API, migrate, archive-job)
+        uses: docker/build-push-action@v6
+        with:
+          context: go
+          push: true
+          tags: |
+            ${{ env.IMAGE_REPO }}-go:${{ steps.meta.outputs.tag }}
+            ${{ env.IMAGE_REPO }}-go:test
+          cache-from: type=gha,scope=go
+          cache-to: type=gha,mode=max,scope=go
 
   deploy:
     needs: image
@@ -142,7 +153,8 @@ jobs:
           : "${IMAGE_REPO:?}" "${TAG:?}"
           kustomize edit set image \
             "smtrack-backend=${IMAGE_REPO}:${TAG}" \
-            "smtrack-backend-migrate=${IMAGE_REPO}-migrate:${TAG}"
+            "smtrack-backend-migrate=${IMAGE_REPO}-migrate:${TAG}" \
+            "smtrack-backend-go=${IMAGE_REPO}-go:${TAG}"
           # ชื่อ image ที่ render ออกมาต้องครบ ไม่อย่างนั้นห้าม commit
           rendered="$(kustomize build .)"
           grep -qF "image: ${IMAGE_REPO}:${TAG}" <<<"$rendered"
