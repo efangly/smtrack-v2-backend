@@ -1,33 +1,47 @@
 package main
 
 import (
+	"log/slog"
+
 	"gorm.io/gorm"
 
 	"github.com/efangly/smtrack-backend/config"
 	"github.com/efangly/smtrack-backend/internal/adapters/driven/cache"
 	"github.com/efangly/smtrack-backend/internal/adapters/driven/database"
+	"github.com/efangly/smtrack-backend/internal/adapters/driven/messaging"
 	"github.com/efangly/smtrack-backend/internal/adapters/driven/security"
 	"github.com/efangly/smtrack-backend/internal/adapters/driven/storage"
 	httpadapter "github.com/efangly/smtrack-backend/internal/adapters/driving/http"
 	"github.com/efangly/smtrack-backend/internal/adapters/driving/http/handlers"
+	"github.com/efangly/smtrack-backend/internal/adapters/driving/http/stream"
+	mqttadapter "github.com/efangly/smtrack-backend/internal/adapters/driving/mqtt"
+	rmqadapter "github.com/efangly/smtrack-backend/internal/adapters/driving/rabbitmq"
 	"github.com/efangly/smtrack-backend/internal/adapters/wire"
 	"github.com/efangly/smtrack-backend/internal/core/domain"
 	"github.com/efangly/smtrack-backend/internal/core/services"
 )
 
-// wireAPI builds the use cases over their adapters.
-func wireAPI(cfg config.Config, db *gorm.DB) (*httpadapter.API, func(), error) {
+// application is everything that runs beside the HTTP listener.
+type application struct {
+	api *httpadapter.API
+	hub *stream.Hub
+	// start takes messages in; stop ends that and lets go of the connections.
+	start, stop func()
+}
+
+// build assembles the use cases over their adapters.
+func build(cfg config.Config, db *gorm.DB) (*application, error) {
 	redis, err := cache.New(cfg.RedisURL)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	images, err := storage.New(cfg.Device)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	firmwareFiles, err := storage.New(cfg.Firmware)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	var (
@@ -38,6 +52,9 @@ func wireAPI(cfg config.Config, db *gorm.DB) (*httpadapter.API, func(), error) {
 		configRows = database.NewConfigs(db)
 		tx         = database.NewTx(db)
 		bus        = services.NewBus()
+		hub        = stream.NewHub()
+		publisher  = messaging.NewMQTT(mqttadapter.Options(cfg.MQTT, cfg.MQTT.ClientID+"-pub"), cfg.MQTT.NotificationTopicPrefix)
+		pusher     = messaging.NewRabbitMQ(cfg.RabbitMQURL, cfg.RabbitMQ.FCMQueue)
 	)
 
 	assign := &services.Assignments{Devices: deviceRows, Hardware: hardware, History: history, Tx: tx, Cache: redis, Bus: bus}
@@ -50,7 +67,20 @@ func wireAPI(cfg config.Config, db *gorm.DB) (*httpadapter.API, func(), error) {
 	bus.Subscribe(audit.RecordDevice, domain.DeviceChanged)
 	bus.Subscribe(audit.RecordUser, domain.DeviceChanged, domain.ProbeChanged, domain.ConfigChanged,
 		domain.RepairChanged, domain.WarrantyChanged)
+	telemetry := &services.Telemetry{Logs: database.NewLogs(db), Assign: assign, Probes: probes, Cache: redis, Bus: bus}
+	notifications := &services.Notifications{Rows: database.NewNotifications(db), Devices: deviceRows, Assign: assign,
+		Probes: probes, Cache: redis, Publisher: publisher, Pusher: pusher, Streams: hub, PushEnabled: cfg.PushEnabled}
+	diag := &services.Diag{Events: database.NewDeviceEvents(db), Health: database.NewDeviceHealth(db), Hardware: hardware}
+	streams := &services.Streams{Assign: assign, Out: hub}
+	hub.Unread = notifications.UnreadCount
+	if !cfg.PushEnabled {
+		slog.Warn("NOTIFICATION_PUSH_ENABLED=false: no MQTT or FCM notifications")
+	}
+
 	bus.Subscribe(probes.InvalidateOnChange, domain.ProbeChanged)
+	bus.Subscribe(telemetry.InvalidateOnIngest, domain.TelemetryCreated)
+	bus.Subscribe(streams.Telemetry, domain.TelemetryCreated)
+	bus.Subscribe(streams.Device, domain.DeviceChanged)
 
 	api := &httpadapter.API{
 		Auth:       services.NewAuth(security.NewJWT(cfg.JWTSecret, cfg.DeviceJWT), cfg.GuestTenantID),
@@ -62,6 +92,31 @@ func wireAPI(cfg config.Config, db *gorm.DB) (*httpadapter.API, func(), error) {
 		Warranties: &handlers.Warranties{Warranties: &services.Warranties{Warranties: database.NewWarranties(db), Bus: bus}},
 		Firmware: &handlers.Firmware{MaxSize: cfg.FirmwareMaxFileSize,
 			Firmware: &services.Firmware{Firmwares: database.NewFirmwares(db), Files: firmwareFiles, Bus: bus}},
+		Telemetry:     &handlers.Telemetry{Telemetry: telemetry},
+		Notifications: &handlers.Notifications{Notifications: notifications},
+		Diag:          &handlers.Diag{Diag: diag},
+		Streams:       &handlers.Streams{Hub: hub},
 	}
-	return api, func() { _ = redis.Close() }, nil
+
+	var subscriber *mqttadapter.Subscriber
+	consumer := rmqadapter.NewConsumer(cfg.RabbitMQURL, cfg.RabbitMQ.PrefetchCount,
+		rmqadapter.Routes(cfg.RabbitMQ, devices, telemetry, notifications))
+	return &application{
+		api: api,
+		hub: hub,
+		start: func() {
+			subscriber = mqttadapter.Start(cfg.MQTT, telemetry, diag)
+			consumer.Start()
+		},
+		stop: func() {
+			hub.Close()
+			if subscriber != nil {
+				subscriber.Close()
+			}
+			consumer.Close()
+			publisher.Close()
+			pusher.Close()
+			_ = redis.Close()
+		},
+	}, nil
 }

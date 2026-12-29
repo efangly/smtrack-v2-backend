@@ -203,3 +203,47 @@ type Firmware struct {
 	CreateAt    time.Time
 	UpdateAt    time.Time
 }
+
+type Notification struct {
+	Id           string
+	Serial       string
+	Message      string
+	Detail       string
+	Status       bool
+	DeliveredSse bool
+	DeliveredFcm bool
+	IsRead       bool
+	ReadAt       *time.Time
+	Category     string
+	Severity     string
+	DeviceId     *string
+	ProbeId      *string
+	Probe        *string
+	SourceId     *string
+	CreateAt     time.Time
+	UpdateAt     time.Time
+}
+
+type DeviceEvent struct {
+	Id         string
+	Serial     string
+	OccurredAt time.Time
+	Severity   string
+	Code       string
+	Message    *string
+	Context    json.RawMessage
+	Firmware   *string
+	Count      int
+	CreateAt   time.Time
+}
+
+type DeviceHealth struct {
+	Serial     string
+	ReportedAt time.Time
+	Rssi       *int
+	FreeHeap   *int
+	Uptime     *int
+	Battery    *int
+	Firmware   *string
+	CreateAt   time.Time
+}

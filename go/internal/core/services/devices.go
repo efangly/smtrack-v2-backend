@@ -291,3 +291,31 @@ func sameDevice(a, b domain.DeviceView) bool {
 	}
 	return reflect.DeepEqual(a, b)
 }
+
+// SetOnline follows the box's connection, reported by the gateway.
+func (s *Devices) SetOnline(ctx context.Context, serial string, online bool) error {
+	where := domain.Is("Serial", serial)
+	before, err := s.Devices.One(ctx, domain.Query{Where: []domain.Cond{where}})
+	if err != nil {
+		return err
+	}
+	after, err := s.Devices.Update(ctx, domain.Patch{"Online": online}, where)
+	if err != nil {
+		return err
+	}
+	s.Cache.Del(ctx, deviceKey(serial))
+	s.Cache.DelPattern(ctx, deviceListPrefix+":*")
+	if before.Online == online {
+		return nil
+	}
+	views, err := s.Assign.view(ctx, after)
+	if err != nil {
+		return err
+	}
+	action := "offline"
+	if online {
+		action = "online"
+	}
+	s.changed(ctx, action, views[0], nil)
+	return nil
+}

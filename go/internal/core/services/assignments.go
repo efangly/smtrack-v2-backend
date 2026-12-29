@@ -73,7 +73,8 @@ func (s *Assignments) upsertHardware(ctx context.Context, serial string, update 
 		return err
 	}
 	if n > 0 {
-		return s.Hardware.UpdateAll(ctx, update, where)
+		_, err := s.Hardware.UpdateAll(ctx, update, where)
+		return err
 	}
 	now := time.Now().UTC()
 	box := domain.Hardware{Serial: serial, Firmware: "1.0.0", InstallDate: &now}
@@ -116,14 +117,14 @@ func (s *Assignments) assign(ctx context.Context, deviceID, serial string, reaso
 		}
 		now := time.Now().UTC().Truncate(time.Millisecond)
 		ended := domain.Patch{"EndedAt": now}
-		if err := s.History.UpdateAll(ctx, ended, domain.Is("DeviceId", deviceID), open); err != nil {
+		if _, err := s.History.UpdateAll(ctx, ended, domain.Is("DeviceId", deviceID), open); err != nil {
 			return err
 		}
-		if err := s.History.UpdateAll(ctx, ended, domain.Is("Serial", serial), open); err != nil {
+		if _, err := s.History.UpdateAll(ctx, ended, domain.Is("Serial", serial), open); err != nil {
 			return err
 		}
 		// The box's old position must let go first: devices.serial is unique.
-		if err := s.Devices.UpdateAll(ctx, domain.Patch{"Serial": nil},
+		if _, err := s.Devices.UpdateAll(ctx, domain.Patch{"Serial": nil},
 			domain.Is("Serial", serial), domain.Not("Id", deviceID)); err != nil {
 			return err
 		}
@@ -154,7 +155,8 @@ func (s *Assignments) assign(ctx context.Context, deviceID, serial string, reaso
 		s.Cache.Del(ctx, deviceKey(previous), deviceKey(serial))
 		s.Cache.DelPattern(ctx, deviceListPrefix+":*")
 		s.Bus.Publish(ctx, domain.Event{Kind: domain.DeviceChanged, Action: "swapped",
-			EntityID: deviceID, DeviceID: deviceID, Entity: result.Device, Actor: actor})
+			EntityID: deviceID, DeviceID: deviceID, Entity: result.Device, Actor: actor,
+			Swapped: true, PreviousSerial: result.PreviousSerial})
 	}
 	return result, nil
 }
@@ -175,4 +177,71 @@ func (s *Assignments) Invalidate(ctx context.Context, serials ...string) {
 			s.Cache.Del(ctx, assignKey(serial), locationKey(serial))
 		}
 	}
+}
+
+// cachedLocation is the form the legacy worker reads from the same key.
+type cachedLocation struct{ TenantId, DepartmentId *string }
+
+// ResolveDeviceID returns the position a box is installed in, nil for a box in
+// stock. Ingest asks for every row, so both answers are cached.
+func (s *Assignments) ResolveDeviceID(ctx context.Context, serial string) (*string, error) {
+	var id *string
+	if s.Cache.Get(ctx, assignKey(serial), &id) {
+		return id, nil
+	}
+	d, err := s.Devices.One(ctx, domain.Query{Where: []domain.Cond{domain.Is("Serial", serial)}})
+	switch {
+	case err == nil:
+		id = &d.Id
+	case !isKind(err, domain.KindNotFound):
+		return nil, err
+	}
+	s.Cache.Set(ctx, assignKey(serial), id, deviceTTL)
+	return id, nil
+}
+
+// ResolveLocation says whose a box's events are. A box in stock has no tenant.
+func (s *Assignments) ResolveLocation(ctx context.Context, serial string) (domain.Location, error) {
+	var c map[string]*string
+	if !s.Cache.Get(ctx, locationKey(serial), &c) {
+		var cached cachedLocation
+		d, err := s.Devices.One(ctx, domain.Query{Where: []domain.Cond{domain.Is("Serial", serial)}})
+		switch {
+		case err == nil:
+			cached = cachedLocation{d.TenantId, &d.DepartmentId}
+		case !isKind(err, domain.KindNotFound):
+			return domain.Location{}, err
+		}
+		c = map[string]*string{"tenantId": cached.TenantId, "departmentId": cached.DepartmentId}
+		s.Cache.Set(ctx, locationKey(serial), c, deviceTTL)
+	}
+	var l domain.Location
+	if v := c["tenantId"]; v != nil {
+		l.TenantID = *v
+	}
+	if v := c["departmentId"]; v != nil {
+		l.DepartmentID = *v
+	}
+	return l, nil
+}
+
+// ResolveOrNotFound takes the serial of the installed box or the position's
+// name, which works while no box is installed.
+func (s *Assignments) ResolveOrNotFound(ctx context.Context, serialOrName string, scope domain.Scope) (string, error) {
+	missing := "Device " + serialOrName + " not found"
+	var d domain.Device
+	var err error
+	for _, field := range []string{"Serial", "StaticName"} {
+		d, err = s.Devices.One(ctx, domain.Query{Where: []domain.Cond{domain.Is(field, serialOrName)}})
+		if !isKind(err, domain.KindNotFound) {
+			break
+		}
+	}
+	if err != nil {
+		return "", named(err, missing)
+	}
+	if !scope.CanAccess(d.Place()) {
+		return "", domain.NotFound(missing)
+	}
+	return d.Id, nil
 }

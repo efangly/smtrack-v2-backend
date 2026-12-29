@@ -3,8 +3,8 @@ package handlers
 import (
 	"github.com/gofiber/fiber/v3"
 
-	"github.com/efangly/smtrack-backend/internal/adapters/driving/http/input"
 	"github.com/efangly/smtrack-backend/internal/adapters/driving/http/response"
+	"github.com/efangly/smtrack-backend/internal/adapters/driving/input"
 	"github.com/efangly/smtrack-backend/internal/core/domain"
 	"github.com/efangly/smtrack-backend/internal/core/services"
 )

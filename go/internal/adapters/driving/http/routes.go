@@ -9,7 +9,7 @@ import (
 	"github.com/efangly/smtrack-backend/internal/core/services"
 )
 
-// API holds what the device-management routes need.
+// API holds what the routes need.
 type API struct {
 	Auth       *services.Auth
 	Devices    *handlers.Devices
@@ -19,12 +19,43 @@ type API struct {
 	Repairs    *handlers.Repairs
 	Warranties *handlers.Warranties
 	Firmware   *handlers.Firmware
+
+	Telemetry     *handlers.Telemetry
+	Notifications *handlers.Notifications
+	Diag          *handlers.Diag
+	Streams       *handlers.Streams
 }
 
 func (a *API) register(r fiber.Router) {
 	user := middleware.RequireUser(a.Auth)
 	admin := middleware.RequireRole(domain.RoleSuper, domain.RoleService, domain.RoleAdmin)
 	provider := middleware.RequireRole(domain.RoleSuper, domain.RoleService)
+
+	// The streams come first: /devices/stream is not a serial.
+	streamUser := middleware.RequireStreamUser(a.Auth)
+	r.Get("/telemetry/stream", streamUser, a.Streams.Telemetry)
+	r.Get("/notifications/stream", streamUser, a.Streams.Notifications)
+	r.Get("/devices/stream", streamUser, a.Streams.Devices)
+	r.Get("/stream", streamUser, a.Streams.Multi)
+
+	device := middleware.RequireDevice(a.Auth)
+	r.Get("/telemetry", user, a.Telemetry.List)
+	r.Post("/logday", device, a.Telemetry.Ingest)
+	r.Put("/logday/:id", user, provider, a.Telemetry.Update)
+	r.Delete("/logday/:id", user, provider, a.Telemetry.Delete)
+
+	r.Post("/notifications", device, a.Notifications.Create)
+	r.Get("/notifications", user, a.Notifications.List)
+	r.Get("/notifications/dashboard/count", user, a.Notifications.DashboardCount)
+	r.Get("/notifications/unread-count", user, a.Notifications.UnreadCount)
+	r.Post("/notifications/read-all", user, a.Notifications.ReadAll)
+	r.Patch("/notifications/:id/read", user, a.Notifications.Read)
+	r.Get("/notifications/:serial", user, a.Notifications.BySerial)
+	r.Put("/notifications/:id", user, provider, a.Notifications.Update)
+	r.Delete("/notifications/:id", user, provider, a.Notifications.Delete)
+
+	r.Get("/device-diag/events", user, provider, a.Diag.Events)
+	r.Get("/device-diag/health", user, provider, a.Diag.Health)
 
 	r.Post("/devices", user, a.Devices.Create)
 	r.Get("/devices", user, a.Devices.List)

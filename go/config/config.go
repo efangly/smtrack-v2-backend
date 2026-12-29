@@ -35,7 +35,9 @@ type Config struct {
 type MQTT struct {
 	BrokerURL, Username, Password string
 	// ClientID is unique per replica, or the broker disconnects them in turns.
-	ClientID                          string
+	ClientID string
+	// SharedGroup splits messages between replicas; "none" turns sharing off.
+	SharedGroup                       string
 	CleanSession                      bool
 	LogTopic, NotificationTopicPrefix string
 }
@@ -73,6 +75,7 @@ func Load() Config {
 			Password:                os.Getenv("MQTT_PASSWORD"),
 			ClientID:                env("MQTT_CLIENT_ID", "nestjs-iot-service") + "-" + instance,
 			CleanSession:            os.Getenv("MQTT_CLEAN_SESSION") != "false",
+			SharedGroup:             env("MQTT_SHARED_GROUP", "smtrack-ingest"),
 			LogTopic:                env("MQTT_LOG_TOPIC", "devices/+/log"),
 			NotificationTopicPrefix: env("MQTT_NOTIFICATION_TOPIC_PREFIX", "notification"),
 		},

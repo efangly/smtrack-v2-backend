@@ -18,7 +18,7 @@ type Store[E any] interface {
 	// An empty patch changes nothing.
 	Update(ctx context.Context, patch domain.Patch, where ...domain.Cond) (E, error)
 	// UpdateAll is Update for any number of rows, including none.
-	UpdateAll(ctx context.Context, patch domain.Patch, where ...domain.Cond) error
+	UpdateAll(ctx context.Context, patch domain.Patch, where ...domain.Cond) (int, error)
 	// Delete removes and returns the row; NotFound if none matches.
 	Delete(ctx context.Context, where ...domain.Cond) (E, error)
 }

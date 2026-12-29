@@ -6,7 +6,7 @@
 |---|---|
 | 1 โครง | config, log, envelope/error, JWT + scope, health, OTel, goose, GORM model |
 | 2 จัดการอุปกรณ์ | device (swap, assignment, audit), probe, config, adjust, repair, warranty, firmware, user audit |
-| 3 ingest / real-time | ยังไม่เริ่ม |
+| 3 ingest / real-time | telemetry (MQTT, HTTP, RabbitMQ), online/offline, notification + fan-out, SSE, device-diag |
 | 4 รายงาน / archive | ยังไม่เริ่ม |
 
 ## คำสั่ง
@@ -38,16 +38,22 @@ go test ./...           # เทสที่ใช้ DB จะ skip ถ้า�
 ```bash
 go build -o bin/server ./cmd/server
 cd .. && npm run test:stack:up
-SERVER_CMD="$PWD/go/bin/server" npx jest --config ./test/jest-e2e.json --ci \
-  app.e2e adjust device.e2e probe device-config device-repair warranties firmware user-audit
+SERVER_CMD="$PWD/go/bin/server" npx jest --config ./test/jest-e2e.json --ci
 ```
 
 ดู [test/blackbox/README.md](../test/blackbox/README.md)
 
-`device-swap` ยังใช้ `/logday` และ `/graph` (ขั้น 3-4)
+หลังขั้น 3 เทสที่ยังไม่ผ่านเป็นของขั้น 4 ทั้งหมด: `analytics`, `backup-archive`, `ondemand-restore`, `mobile`, หนึ่งข้อใน `device-swap` (`/logday`, `/graph`) และ golden 12 รายการ (logday summary, graph, mobile, backup)
+
+## ทางรับข้อความ
+
+- MQTT: `devices/+/log` และ `devices/+/{event,health}` (กลุ่ม `-diag`) แบบ shared subscription ทำพร้อมกันได้ 32 ข้อความ เกินนั้นให้ broker รอ
+- RabbitMQ: รูปแบบ `{"pattern","data"}` ของ NestJS ลองซ้ำเฉพาะ error ชั่วคราว ที่เหลือ nack ทิ้งไม่ requeue
+- SSE: client ที่อ่านช้าเกิน 256 event จะเสีย event ไป ไม่ทำให้ผู้ส่งค้าง
 
 ## ที่ต่างจาก NestJS โดยตั้งใจ
 
 - สลับกล่องแล้วล้าง cache ของ `GET /devices` ด้วย (ของเดิมตอบค่าเก่าได้นานถึง 5 นาที)
 - audit เขียนเสร็จก่อนตอบ request
 - ชื่อไฟล์ภาษาไทยใน multipart เก็บเป็น UTF-8 (ของเดิมเพี้ยนเป็น latin1)
+- `null` ในค่า log ที่คอลัมน์ว่างไม่ได้ ตอบ 400 พร้อมชื่อ field

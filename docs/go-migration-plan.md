@@ -61,6 +61,8 @@ device (รวมรูปและ swap/assignment), probe, config, repair, war
 ### 3. ทางรับข้อมูลและ real-time
 telemetry ingest (MQTT, HTTP, RabbitMQ), device online/offline, notification + fan-out (MQTT, SSE, `fcm-push`), SSE, device-diag
 
+**สถานะ:** ขั้น 3 เสร็จแล้ว (ดู [go/README.md](../go/README.md)) เทสที่ยังไม่ผ่านเป็น route ของขั้น 4 ทั้งหมด
+
 ### 4. รายงานและ archive
 graph, logday, mobile, archive export/restore, restored window, `archive-job`
 

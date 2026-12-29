@@ -63,3 +63,18 @@ func NewLogs(db *gorm.DB) ports.Store[domain.LogDay] {
 	return newStore(db, func(r LogDaysRow) domain.LogDay { return domain.LogDay(r) },
 		func(e domain.LogDay) LogDaysRow { return LogDaysRow(e) })
 }
+
+func NewNotifications(db *gorm.DB) ports.Store[domain.Notification] {
+	return newStore(db, func(r NotificationsRow) domain.Notification { return domain.Notification(r) },
+		func(e domain.Notification) NotificationsRow { return NotificationsRow(e) })
+}
+
+func NewDeviceEvents(db *gorm.DB) ports.Store[domain.DeviceEvent] {
+	return newStore(db, func(r DeviceEventsRow) domain.DeviceEvent { return domain.DeviceEvent(r) },
+		func(e domain.DeviceEvent) DeviceEventsRow { return DeviceEventsRow(e) })
+}
+
+func NewDeviceHealth(db *gorm.DB) ports.Store[domain.DeviceHealth] {
+	return newStore(db, func(r DeviceHealthRow) domain.DeviceHealth { return domain.DeviceHealth(r) },
+		func(e domain.DeviceHealth) DeviceHealthRow { return DeviceHealthRow(e) })
+}

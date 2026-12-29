@@ -3,17 +3,20 @@ package handlers
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"mime/multipart"
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
 
-	"github.com/efangly/smtrack-backend/internal/adapters/driving/http/input"
 	"github.com/efangly/smtrack-backend/internal/adapters/driving/http/middleware"
+	"github.com/efangly/smtrack-backend/internal/adapters/driving/input"
 	"github.com/efangly/smtrack-backend/internal/core/domain"
 	"github.com/efangly/smtrack-backend/internal/core/ports"
 )
+
+func asDomain(err error, into **domain.Error) bool { return errors.As(err, into) }
 
 func actor(c fiber.Ctx) *domain.Principal {
 	p := middleware.Principal(c)

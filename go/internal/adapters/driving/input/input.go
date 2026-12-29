@@ -12,6 +12,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/google/uuid"
+
 	"github.com/efangly/smtrack-backend/internal/core/domain"
 )
 
@@ -29,6 +31,9 @@ const (
 	// FormInt and FormBool come from multipart, where everything is text.
 	FormInt
 	FormBool
+	// Object is a JSON object.
+	Object
+	UUID
 )
 
 type Field struct {
@@ -38,6 +43,9 @@ type Field struct {
 	NotEmpty bool
 	MaxLen   int
 	Enum     []string
+	Min, Max *float64
+	// Prepare converts a value before it is checked.
+	Prepare func(any) any
 }
 
 // Fields derived with Partial are all optional.
@@ -63,6 +71,9 @@ func (s Schema) Parse(body map[string]any) (domain.Patch, error) {
 	var failures []string
 	for _, f := range s {
 		raw, present := body[f.Name]
+		if present && f.Prepare != nil {
+			raw = f.Prepare(raw)
+		}
 		// An empty date means "not given".
 		if f.Type == Date && !f.Required && (raw == nil || raw == "") {
 			continue
@@ -102,6 +113,16 @@ func parseDate(s string) (time.Time, bool) {
 func (f Field) check(raw any) (any, []string) {
 	var messages []string
 	fail := func(format string, args ...any) { messages = append(messages, f.Name+" "+fmt.Sprintf(format, args...)) }
+	if f.Max != nil {
+		if n, ok := raw.(float64); !ok || n > *f.Max {
+			fail("must not be greater than %v", number(*f.Max))
+		}
+	}
+	if f.Min != nil {
+		if n, ok := raw.(float64); !ok || n < *f.Min {
+			fail("must not be less than %v", number(*f.Min))
+		}
+	}
 	if f.MaxLen > 0 {
 		if s, ok := raw.(string); !ok || utf8.RuneCountInString(s) > f.MaxLen {
 			fail("must be shorter than or equal to %d characters", f.MaxLen)
@@ -119,6 +140,14 @@ func (f Field) check(raw any) (any, []string) {
 	case f.Type == String:
 		if _, ok := raw.(string); !ok {
 			fail("must be a string")
+		}
+	case f.Type == Object:
+		if _, ok := raw.(map[string]any); !ok {
+			fail("must be an object")
+		}
+	case f.Type == UUID:
+		if s, ok := raw.(string); !ok || uuid.Validate(s) != nil || len(s) != 36 {
+			fail("must be a UUID")
 		}
 	case f.Type == Bool:
 		if _, ok := raw.(bool); !ok {
@@ -188,9 +217,17 @@ func toNumber(v any) (float64, bool) {
 	return 0, false
 }
 
-// PageRules reads ?page and ?limit, appending to failures.
+// number prints a bound without an exponent.
+func number(n float64) string { return strconv.FormatFloat(n, 'f', -1, 64) }
+
+// PageRequest reads ?page and ?limit.
 func PageRequest(query map[string]string) (domain.PageRequest, []string) {
-	p := domain.PageRequest{Page: 1, Limit: 20}
+	return PageRequestWith(query, 20, 100)
+}
+
+// PageRequestWith is PageRequest for a route with its own limits.
+func PageRequestWith(query map[string]string, limit, maxLimit int) (domain.PageRequest, []string) {
+	p := domain.PageRequest{Page: 1, Limit: limit}
 	var failures []string
 	read := func(name string, into *int, max int) {
 		raw, ok := query[name]
@@ -212,6 +249,6 @@ func PageRequest(query map[string]string) (domain.PageRequest, []string) {
 		*into = int(n)
 	}
 	read("page", &p.Page, 0)
-	read("limit", &p.Limit, 100)
+	read("limit", &p.Limit, maxLimit)
 	return p, failures
 }

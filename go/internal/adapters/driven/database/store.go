@@ -97,9 +97,43 @@ func (s *store[E, R]) where(ctx context.Context, conds []domain.Cond) (*gorm.DB,
 			tx = tx.Where(name+" >= ?", c.Value)
 		case domain.Lte:
 			tx = tx.Where(name+" <= ?", c.Value)
+		case domain.Gt:
+			tx = tx.Where(name+" > ?", c.Value)
+		case domain.NotNull:
+			tx = tx.Where(name + " IS NOT NULL")
+		case domain.Like:
+			tx = tx.Where(name+" LIKE ?", "%"+likeEscape.Replace(fmt.Sprint(c.Value))+"%")
+		case domain.InScope:
+			scope, ok := c.Value.(domain.Scope)
+			if !ok {
+				return nil, fmt.Errorf("%s: InScope needs a domain.Scope", s.schema.Table)
+			}
+			tx = tx.Where(name+" IN (?)", devicesIn(session(ctx, s.db), scope))
 		}
 	}
 	return tx, nil
+}
+
+// devicesIn selects the ids of the devices a scope covers. An empty tenant
+// means devices not yet assigned to one.
+func devicesIn(db *gorm.DB, scope domain.Scope) *gorm.DB {
+	q := db.Model(&DevicesRow{}).Select("id")
+	if scope.Global {
+		return q
+	}
+	if scope.TenantID == "" {
+		q = q.Where("tenant_id IS NULL")
+	} else {
+		q = q.Where("tenant_id = ?", scope.TenantID)
+	}
+	if !scope.AllDepartments {
+		departments := scope.Departments
+		if departments == nil {
+			departments = []string{}
+		}
+		q = q.Where("department_id IN ?", departments)
+	}
+	return q
 }
 
 func (s *store[E, R]) query(ctx context.Context, q domain.Query) (*gorm.DB, error) {
@@ -201,12 +235,12 @@ func (s *store[E, R]) Update(ctx context.Context, patch domain.Patch, where ...d
 	return s.toE(rows[0]), nil
 }
 
-func (s *store[E, R]) UpdateAll(ctx context.Context, patch domain.Patch, where ...domain.Cond) error {
+func (s *store[E, R]) UpdateAll(ctx context.Context, patch domain.Patch, where ...domain.Cond) (int, error) {
 	if len(patch) == 0 {
-		return nil
+		return 0, nil
 	}
-	_, err := s.apply(ctx, patch, where)
-	return err
+	rows, err := s.apply(ctx, patch, where)
+	return len(rows), err
 }
 
 func (s *store[E, R]) Delete(ctx context.Context, where ...domain.Cond) (E, error) {

@@ -61,13 +61,19 @@ func run(cfg config.Config) error {
 		return err
 	}
 
-	api, closeAPI, err := wireAPI(cfg, db)
+	running, err := build(cfg, db)
 	if err != nil {
 		return err
 	}
-	defer closeAPI()
+	defer running.stop()
 
-	app := httpadapter.NewApp(httpadapter.Deps{Health: handlers.NewHealth(pinger), API: api})
+	app := httpadapter.NewApp(httpadapter.Deps{Health: handlers.NewHealth(pinger), API: running.api})
+	// Open streams would otherwise hold the shutdown until it times out.
+	go func() {
+		<-ctx.Done()
+		running.hub.Close()
+	}()
+	running.start()
 
 	slog.Info("HTTP server listening", "port", cfg.Port)
 	return app.Listen(":"+cfg.Port, fiber.ListenConfig{

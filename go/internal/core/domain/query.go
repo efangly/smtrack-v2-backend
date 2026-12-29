@@ -13,6 +13,12 @@ const (
 	Lte
 	// Contains is a case-insensitive substring match on any of Fields.
 	Contains
+	// Like is a case-sensitive substring match on Field.
+	Like
+	Gt
+	NotNull
+	// InScope keeps rows whose Field names a device the Value (a Scope) covers.
+	InScope
 )
 
 type Cond struct {
@@ -28,6 +34,10 @@ func OneOf(field string, value any) Cond { return Cond{Field: field, Op: In, Val
 func Null(field string) Cond             { return Cond{Field: field, Op: IsNull} }
 func AtLeast(field string, v any) Cond   { return Cond{Field: field, Op: Gte, Value: v} }
 func AtMost(field string, v any) Cond    { return Cond{Field: field, Op: Lte, Value: v} }
+func After(field string, v any) Cond     { return Cond{Field: field, Op: Gt, Value: v} }
+func Present(field string) Cond          { return Cond{Field: field, Op: NotNull} }
+func Includes(field, term string) Cond   { return Cond{Field: field, Op: Like, Value: term} }
+func OnDevices(s Scope) Cond             { return Cond{Field: "DeviceId", Op: InScope, Value: s} }
 func Search(term string, fields ...string) Cond {
 	return Cond{Op: Contains, Value: term, Fields: fields}
 }
