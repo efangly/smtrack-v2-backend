@@ -1,0 +1,27 @@
+# stack ชั่วคราวสำหรับ contract test — ผูกเฉพาะ 127.0.0.1 พอร์ตไม่ชนของ dev ไม่มี volume (ข้อมูลหายเมื่อ down)
+name: smtrack-contract
+services:
+  db:
+    image: timescale/timescaledb:latest-pg17
+    environment: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: contract }
+    ports: ['127.0.0.1:55432:5432']
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres']
+      interval: 2s
+      retries: 60
+  redis:
+    image: redis:7-alpine
+    ports: ['127.0.0.1:56379:6379']
+    healthcheck: { test: ['CMD', 'redis-cli', 'ping'], interval: 2s, retries: 30 }
+  rabbitmq:
+    image: rabbitmq:4-alpine
+    ports: ['127.0.0.1:55672:5672']
+    healthcheck: { test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping'], interval: 5s, retries: 30 }
+  mqtt:
+    image: eclipse-mosquitto:2
+    command: mosquitto -c /mosquitto-no-auth.conf
+    ports: ['127.0.0.1:11883:1883']
+  s3:
+    image: rustfs/rustfs:1.0.7
+    environment: { RUSTFS_ACCESS_KEY: contractkey, RUSTFS_SECRET_KEY: contractsecret }
+    ports: ['127.0.0.1:59000:9000']

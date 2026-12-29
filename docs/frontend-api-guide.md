@@ -204,16 +204,25 @@ Note: `POST /logday` is one of 3 parallel ingest paths (HTTP here, MQTT `devices
 | GET | `/warranties/:id` | — | `Warranties` |
 | PUT | `/warranties/:id` | partial of Create | `Warranties` |
 
+### Device diagnostics (`src/device-diag/device-diag.controller.ts`)
+
+`JwtAuthGuard`+`RolesGuard(SUPER,SERVICE)` on every route. Device payloads: [device-diag-protocol.md](./device-diag-protocol.md).
+
+| Method | Path | Guard | Request | Response |
+|---|---|---|---|---|
+| GET | `/device-diag/events` | SUPER,SERVICE | `serial?, severity?, code?, from?, to?, page?, limit?` | `Paginated<DeviceEvents>` — `{id, serial, occurredAt, severity, code, message?, context?, firmware?, count, createAt}` |
+| GET | `/device-diag/health` | SUPER,SERVICE | `serial!, from?, to?, page?, limit?` | `Paginated<DeviceHealth>` — `{serial, reportedAt, rssi?, freeHeap?, uptime?, battery?, firmware?, createAt}` |
+
 ### Firmware / OTA (`src/firmware/firmware.controller.ts`)
 | Method | Path | Guard | Body | Returns |
 |---|---|---|---|---|
-| POST | `/firmware` | `JwtAuthGuard`+`RolesGuard(SUPER,SERVICE,ADMIN)` | multipart: `CreateFirmwareDto {version!, name!, description?}` + `file!` | `Firmwares` |
-| GET | `/firmware` | same roles | pagination | `Paginated<Firmwares>` |
+| POST | `/firmware` | `JwtAuthGuard`+`RolesGuard(SUPER,SERVICE)` | multipart: `CreateFirmwareDto {version!, name!, description?}` + `file!` | `Firmwares` |
+| GET | `/firmware` | `JwtAuthGuard`+`RolesGuard(SUPER,SERVICE,ADMIN)` | pagination | `Paginated<Firmwares>` |
 | GET | `/firmware/latest` | — (public, devices check for OTA) | — | `Firmwares` |
 | GET | `/firmware/:id` | guarded | — | `Firmwares` |
 | GET | `/firmware/download/:version` | — (public) | — | raw binary stream, not JSON |
-| PUT | `/firmware/:id` | guarded | multipart: partial of Create + `file?` | `Firmwares` |
-| DELETE | `/firmware/:id` | guarded | — | `Firmwares` |
+| PUT | `/firmware/:id` | `RolesGuard(SUPER,SERVICE)` | multipart: partial of Create + `file?` | `Firmwares` |
+| DELETE | `/firmware/:id` | `RolesGuard(SUPER,SERVICE)` | — | `Firmwares` |
 
 ### Backup / archive (`src/backup/archive.controller.ts`) — ⚠️ **no auth guard on any route currently**
 | Method | Path | Purpose |

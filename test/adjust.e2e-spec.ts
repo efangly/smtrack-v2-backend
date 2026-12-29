@@ -1,7 +1,5 @@
-import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { API_PREFIX, createTestApp, unwrap } from './utils/create-test-app';
+import { API_PREFIX, unwrap, BASE_URL, createDb, Db } from './utils/harness';
 import {
   buildDevices,
   cleanupByPrefix,
@@ -13,15 +11,12 @@ import {
 const PREFIX = 'E2E-ADJUST-';
 
 describe('Adjust (e2e) — endpoint ไม่มี auth สำหรับอุปกรณ์ IoT', () => {
-  let app: INestApplication;
-  let prisma: PrismaService;
+  let prisma: Db;
   let deviceId: string;
   let serial: string;
 
   beforeAll(async () => {
-    const ctx = await createTestApp();
-    app = ctx.app;
-    prisma = ctx.moduleRef.get(PrismaService);
+    prisma = createDb();
     await cleanupByPrefix(prisma, PREFIX);
 
     const seedDef = buildDevices(PREFIX)[0];
@@ -34,12 +29,12 @@ describe('Adjust (e2e) — endpoint ไม่มี auth สำหรับอ�
 
   afterAll(async () => {
     await cleanupByPrefix(prisma, PREFIX);
-    await app?.close();
+    await prisma?.$disconnect();
   });
 
   describe('GET /adjust/:serial', () => {
     it('ไม่ต้อง auth และคืน device + config + probe ของอุปกรณ์นั้น', async () => {
-      const res = await request(app.getHttpServer()).get(`${API_PREFIX}/adjust/${serial}`);
+      const res = await request(BASE_URL).get(`${API_PREFIX}/adjust/${serial}`);
 
       expect(res.status).toBe(200);
       const snapshot = unwrap(res.body);
@@ -50,7 +45,7 @@ describe('Adjust (e2e) — endpoint ไม่มี auth สำหรับอ�
     });
 
     it('คืน 404 เมื่อไม่พบ serial', async () => {
-      const res = await request(app.getHttpServer()).get(`${API_PREFIX}/adjust/${PREFIX}missing`);
+      const res = await request(BASE_URL).get(`${API_PREFIX}/adjust/${PREFIX}missing`);
 
       expect(res.status).toBe(404);
     });
@@ -58,7 +53,7 @@ describe('Adjust (e2e) — endpoint ไม่มี auth สำหรับอ�
 
   describe('PUT /adjust/:serial/probe/:channel', () => {
     it('ไม่ต้อง auth และแก้ threshold/calibration ของ probe channel ที่มีอยู่ได้', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .put(`${API_PREFIX}/adjust/${serial}/probe/1`)
         .send({ tempAdj: 1.5, tempMax: 9 });
 
@@ -74,7 +69,7 @@ describe('Adjust (e2e) — endpoint ไม่มี auth สำหรับอ�
     });
 
     it('channel ที่ยังไม่มี → auto-provision probe ใหม่แล้วอัปเดตค่าที่ส่งมา', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .put(`${API_PREFIX}/adjust/${serial}/probe/2`)
         .send({ tempMin: 1, tempMax: 7 });
 
@@ -92,7 +87,7 @@ describe('Adjust (e2e) — endpoint ไม่มี auth สำหรับอ�
 
   describe('PATCH /adjust/:serial/config', () => {
     it('ไม่ต้อง auth และแก้ network/email config ได้', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .patch(`${API_PREFIX}/adjust/${serial}/config`)
         .send({ ssid: 'UpdatedSsid' });
 
@@ -106,7 +101,7 @@ describe('Adjust (e2e) — endpoint ไม่มี auth สำหรับอ�
     it('คืน 404 เมื่อ device นั้นยังไม่มี config แถวอยู่เลย', async () => {
       const other = await seedDevice(prisma, buildDevices(PREFIX)[1]);
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .patch(`${API_PREFIX}/adjust/${buildDevices(PREFIX)[1].serial}/config`)
         .send({ ssid: 'NoConfigYet' });
 
@@ -117,7 +112,7 @@ describe('Adjust (e2e) — endpoint ไม่มี auth สำหรับอ�
 
   describe('PATCH /adjust/:serial', () => {
     it('ไม่ต้อง auth และแก้ name/remark/position ได้', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .patch(`${API_PREFIX}/adjust/${serial}`)
         .send({ name: 'Updated Name', remark: 'calibrated by device', position: 'shelf-2' });
 
@@ -134,7 +129,7 @@ describe('Adjust (e2e) — endpoint ไม่มี auth สำหรับอ�
     it('ฟิลด์ที่ไม่ได้อยู่ใน DTO (เช่น staticName/departmentId) ต้องถูก whitelist strip ทิ้ง ไม่กระทบข้อมูลจริง', async () => {
       const before = await prisma.devices.findUnique({ where: { id: deviceId } });
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .patch(`${API_PREFIX}/adjust/${serial}`)
         .send({ remark: 'second update', staticName: 'HIJACKED', departmentId: 'HIJACKED-DEPT' });
 

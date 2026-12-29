@@ -10,6 +10,9 @@
     "^src/(.*)$": "<rootDir>/src/$1"
   },
   "setupFiles": ["<rootDir>/test/setup-env.ts"],
+  "setupFilesAfterEnv": ["<rootDir>/test/setup-after-env.ts"],
+  "globalSetup": "<rootDir>/test/utils/global-setup.ts",
+  "globalTeardown": "<rootDir>/test/utils/global-teardown.ts",
   "testTimeout": 30000,
   "maxWorkers": 1
 }

@@ -1,21 +1,16 @@
-import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { API_PREFIX, createTestApp, unwrap, waitFor } from './utils/create-test-app';
+import { API_PREFIX, unwrap, waitFor, BASE_URL, createDb, Db } from './utils/harness';
 import { bearerUser } from './utils/auth';
 import { buildDevices, cleanupByPrefix, seedDevice } from './fixtures/seed-data';
 
 const PREFIX = 'E2E-WARRANTY-';
 
 describe('Warranties (e2e)', () => {
-  let app: INestApplication;
-  let prisma: PrismaService;
+  let prisma: Db;
   let serial: string;
 
   beforeAll(async () => {
-    const ctx = await createTestApp();
-    app = ctx.app;
-    prisma = ctx.moduleRef.get(PrismaService);
+    prisma = createDb();
     await cleanupByPrefix(prisma, PREFIX);
 
     const seed = buildDevices(PREFIX)[0];
@@ -25,12 +20,12 @@ describe('Warranties (e2e)', () => {
 
   afterAll(async () => {
     await cleanupByPrefix(prisma, PREFIX);
-    await app?.close();
+    await prisma?.$disconnect();
   });
 
   describe('POST /warranties', () => {
     it('ปฏิเสธเมื่อไม่แนบ bearer token', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .post(`${API_PREFIX}/warranties`)
         .send({ serial, devName: 'Fridge 1' });
 
@@ -40,7 +35,7 @@ describe('Warranties (e2e)', () => {
     it.each(['USER', 'ADMIN'])(
       'ปฏิเสธ %s (เฉพาะ SUPER/SERVICE — กล่องไม่มี tenant ให้จำกัด)',
       async (role) => {
-        const res = await request(app.getHttpServer())
+        const res = await request(BASE_URL)
           .post(`${API_PREFIX}/warranties`)
           .set('Authorization', bearerUser({ role }))
           .send({ serial, devName: 'Fridge 1' });
@@ -50,7 +45,7 @@ describe('Warranties (e2e)', () => {
     );
 
     it('สร้างรายการประกันได้และบันทึกลง DB จริง', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .post(`${API_PREFIX}/warranties`)
         .set('Authorization', bearerUser())
         .send({ serial, devName: 'Fridge 1', customerName: 'โรงพยาบาล A' });
@@ -75,15 +70,13 @@ describe('Warranties (e2e)', () => {
     });
 
     it('GET ไม่แนบ bearer token ถูกปฏิเสธ (guard ทุก route รวม GET)', async () => {
-      const res = await request(app.getHttpServer()).get(
-        `${API_PREFIX}/warranties/by-serial/${serial}`,
-      );
+      const res = await request(BASE_URL).get(`${API_PREFIX}/warranties/by-serial/${serial}`);
 
       expect(res.status).toBe(401);
     });
 
     it('GET /warranties/by-serial/:serial คืนประวัติประกันของกล่องนั้น', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/warranties/by-serial/${serial}`)
         .set('Authorization', bearerUser());
 
@@ -93,7 +86,7 @@ describe('Warranties (e2e)', () => {
     });
 
     it('GET /warranties/:id คืนรายการประกันเดียว', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/warranties/${warrantyId}`)
         .set('Authorization', bearerUser());
 
@@ -108,7 +101,7 @@ describe('Warranties (e2e)', () => {
         data: { serial, devName: 'Fridge 1', customerName: 'โรงพยาบาล A' },
       });
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .put(`${API_PREFIX}/warranties/${created.id}`)
         .set('Authorization', bearerUser())
         .send({ status: false, serial: 'SHOULD-NOT-CHANGE' });

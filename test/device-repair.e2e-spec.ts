@@ -1,7 +1,5 @@
-import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { API_PREFIX, createTestApp, unwrap, waitFor } from './utils/create-test-app';
+import { API_PREFIX, unwrap, waitFor, BASE_URL, createDb, Db } from './utils/harness';
 import { bearerUser } from './utils/auth';
 import { buildDevices, cleanupByPrefix, seedDevice } from './fixtures/seed-data';
 import { RepairStatus } from '../src/device-repair/enums/repair-status.enum';
@@ -9,14 +7,11 @@ import { RepairStatus } from '../src/device-repair/enums/repair-status.enum';
 const PREFIX = 'E2E-REPAIR-';
 
 describe('Device repair (e2e)', () => {
-  let app: INestApplication;
-  let prisma: PrismaService;
+  let prisma: Db;
   let serial: string;
 
   beforeAll(async () => {
-    const ctx = await createTestApp();
-    app = ctx.app;
-    prisma = ctx.moduleRef.get(PrismaService);
+    prisma = createDb();
     await cleanupByPrefix(prisma, PREFIX);
 
     const seed = buildDevices(PREFIX)[0];
@@ -26,12 +21,12 @@ describe('Device repair (e2e)', () => {
 
   afterAll(async () => {
     await cleanupByPrefix(prisma, PREFIX);
-    await app?.close();
+    await prisma?.$disconnect();
   });
 
   describe('POST /repairs', () => {
     it('ปฏิเสธเมื่อไม่แนบ bearer token', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .post(`${API_PREFIX}/repairs`)
         .send({ serial, devName: 'Fridge 1' });
 
@@ -41,7 +36,7 @@ describe('Device repair (e2e)', () => {
     it.each(['USER', 'ADMIN'])(
       'ปฏิเสธ %s (เฉพาะ SUPER/SERVICE — กล่องไม่มี tenant ให้จำกัด)',
       async (role) => {
-        const res = await request(app.getHttpServer())
+        const res = await request(BASE_URL)
           .post(`${API_PREFIX}/repairs`)
           .set('Authorization', bearerUser({ role }))
           .send({ serial, devName: 'Fridge 1' });
@@ -51,7 +46,7 @@ describe('Device repair (e2e)', () => {
     );
 
     it('สร้างรายการซ่อมได้และบันทึกลง DB จริง', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .post(`${API_PREFIX}/repairs`)
         .set('Authorization', bearerUser())
         .send({ serial, devName: 'Fridge 1', detail: 'จอไม่ติด' });
@@ -74,15 +69,13 @@ describe('Device repair (e2e)', () => {
     });
 
     it('GET ไม่แนบ bearer token ถูกปฏิเสธ (guard ทุก route รวม GET)', async () => {
-      const res = await request(app.getHttpServer()).get(
-        `${API_PREFIX}/repairs/by-serial/${serial}`,
-      );
+      const res = await request(BASE_URL).get(`${API_PREFIX}/repairs/by-serial/${serial}`);
 
       expect(res.status).toBe(401);
     });
 
     it('GET /repairs/by-serial/:serial คืนประวัติซ่อมของกล่องนั้น', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/repairs/by-serial/${serial}`)
         .set('Authorization', bearerUser());
 
@@ -92,7 +85,7 @@ describe('Device repair (e2e)', () => {
     });
 
     it('GET /repairs/:id คืนรายการซ่อมเดียว', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/repairs/${repairId}`)
         .set('Authorization', bearerUser());
 
@@ -105,7 +98,7 @@ describe('Device repair (e2e)', () => {
     it('แก้สถานะซ่อมได้ และตัด serial ที่ส่งมาแปลกปลอมทิ้ง แล้วบันทึก user audit', async () => {
       const created = await prisma.repairs.create({ data: { serial, devName: 'Fridge 1' } });
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .put(`${API_PREFIX}/repairs/${created.id}`)
         .set('Authorization', bearerUser())
         .send({ status: RepairStatus.RESOLVED, serial: 'SHOULD-NOT-CHANGE' });

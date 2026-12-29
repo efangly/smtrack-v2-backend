@@ -105,6 +105,8 @@ devices/{deviceId}/log           # อุปกรณ์ส่ง log เข้�
 devices/{deviceId}/status        # online/offline, heartbeat
 devices/{deviceId}/command       # server สั่งงานอุปกรณ์ (publish)
 devices/{deviceId}/command/ack   # อุปกรณ์ตอบรับคำสั่ง
+devices/{deviceId}/event         # error/เหตุการณ์ภายในเครื่อง (ทีม service) — docs/device-diag-protocol.md
+devices/{deviceId}/health        # สถานะสุขภาพตามรอบ (ทีม service)
 notification/{deviceId}          # server publish การแจ้งเตือนที่เกิดขึ้น
 ```
 

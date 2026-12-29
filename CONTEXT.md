@@ -32,6 +32,14 @@ _Avoid_: device (ambiguous with the install point), unit
 Replacing the box currently occupying an install point with a different one, recorded as a new `DeviceAssignments` row with a closed predecessor. The only path allowed to change `Devices.serial`.
 _Avoid_: move device, reassign (when referring specifically to a serial change — "move" is ambiguous between this and changing `department`/`position`)
 
+**Device event**:
+An error or other occurrence a box reports about itself, for the system owner's service team. It follows the box, not the install point, and tenant users never see it.
+_Avoid_: log (means telemetry here), alarm, notification
+
+**Health report**:
+The periodic snapshot a box sends of its own condition (signal, memory, uptime, firmware).
+_Avoid_: heartbeat, status (means online/offline here), health check (means the server's own)
+
 ## Archive
 
 **Hot window**:

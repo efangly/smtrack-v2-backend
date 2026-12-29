@@ -10,6 +10,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Logger as PinoLogger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { AppConfig } from './config/configuration';
+import { consumersFor, parseAppRole } from './config/app-role';
 import { buildMqttOptions } from './config/mqtt.config';
 import {
   buildRmqLegacySyncOptions,
@@ -91,18 +92,21 @@ async function bootstrap(): Promise<void> {
       SwaggerModule.setup('docs', app, swaggerDocument, { useGlobalPrefix: false });
     }
 
-    // hybrid app: attach MQTT microservice สำหรับ ingest log/telemetry จากอุปกรณ์
-    app.connectMicroservice(buildMqttOptions(config), { inheritAppConfig: true });
-    // attach RabbitMQ microservice สำหรับ consume event ภายใน (เช่น device online/offline status)
-    app.connectMicroservice(buildRmqOptions(config), { inheritAppConfig: true });
-    // attach RabbitMQ microservice แยก queue สำหรับ consume log/telemetry (ปริมาณสูงกว่า ไม่ให้บล็อก queue ข้างบน)
-    app.connectMicroservice(buildRmqLogOptions(config), { inheritAppConfig: true });
-    // legacy sync (ADR-0007): ต่อ queue ที่ bind กับ exchange `legacy.sync` เฉพาะช่วงรันคู่ขนานก่อน cutover
-    // ปิดไว้ (default) = queue ยังเก็บ message ไว้ให้ ถ้าสร้างด้วย src/cli/legacy-sync-setup.ts แล้ว
-    if (config.get<boolean>('legacySync.enabled')) {
-      app.connectMicroservice(buildRmqLegacySyncOptions(config), { inheritAppConfig: true });
-      logger.log('Legacy sync consumer enabled');
+    // hybrid app: MQTT (log/telemetry จากอุปกรณ์) และ RabbitMQ แยก queue สำหรับ event ภายใน,
+    // log (ปริมาณสูง ไม่ให้บล็อก queue อื่น) และ legacy sync (ADR-0007 — ต่อเฉพาะช่วงรันคู่ขนานก่อน cutover
+    // ปิดไว้ queue ยังเก็บ message ให้ ถ้าสร้างด้วย src/cli/legacy-sync-setup.ts แล้ว)
+    const role = parseAppRole(process.env.APP_ROLE);
+    const transports = {
+      mqtt: buildMqttOptions,
+      events: buildRmqOptions,
+      logs: buildRmqLogOptions,
+      'legacy-sync': buildRmqLegacySyncOptions,
+    };
+    const consumers = consumersFor(role, config.get<boolean>('legacySync.enabled') === true);
+    for (const consumer of consumers) {
+      app.connectMicroservice(transports[consumer](config), { inheritAppConfig: true });
     }
+    logger.log(`role ${role}, consumers: ${consumers.join(', ')}`);
 
     await withTimeout(
       app.startAllMicroservices(),
@@ -113,8 +117,6 @@ async function bootstrap(): Promise<void> {
     const port = config.get<number>('port') ?? 3000;
     await app.listen(port);
     logger.log(`HTTP server listening on :${port}`);
-    logger.log('MQTT microservice connected');
-    logger.log('RabbitMQ log consumer connected');
   } catch (err) {
     // ห้ามใช้ Nest/Pino logger ที่นี่ — จุดพังที่พบบ่อยที่สุดคือก่อน useLogger() ถูกเรียก
     // (log ที่ buffer ไว้จะไม่มีวัน flush ถ้า NestFactory.create() ไม่ resolve)

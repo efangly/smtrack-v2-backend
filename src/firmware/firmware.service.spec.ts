@@ -79,6 +79,8 @@ describe('FirmwareService', () => {
         fileKey: 'firmware/abc.bin',
         fileName: 'app.bin',
         fileSize: 4,
+        // shasum -a 256 ของ 'data'
+        checksum: '3a6eb0790f39ac87c94f3856b2dd2c5d110e6811602261a9a923d3bb23adc8b7',
       },
     });
     expect(events.emit).toHaveBeenCalledWith(
@@ -148,6 +150,12 @@ describe('FirmwareService', () => {
 
     expect(storage.upload).toHaveBeenCalled();
     expect(storage.delete).toHaveBeenCalledWith('firmware/old.bin');
+    expect(prisma.firmwares.update).toHaveBeenCalledWith({
+      where: { id: 'fw-1' },
+      data: expect.objectContaining({
+        checksum: '3a6eb0790f39ac87c94f3856b2dd2c5d110e6811602261a9a923d3bb23adc8b7',
+      }),
+    });
   });
 
   it('remove ลบ record แล้วลบไฟล์ออกจาก S3 พร้อม emit firmware.changed (deleted)', async () => {

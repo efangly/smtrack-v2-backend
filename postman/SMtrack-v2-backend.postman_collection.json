@@ -1195,7 +1195,7 @@
         "firmware"
        ]
       },
-      "description": "Body ตาม CreateFirmwareDto ส่งเป็น multipart/form-data — required: version (unique), name, file (ไฟล์ binary, จำกัดขนาดด้วย FIRMWARE_MAX_FILE_SIZE, default 100MB). Optional: description\n\nversion ซ้ำจะได้ 409 Conflict\n\nต้องใช้ User JWT ({{jwtToken}}, inherit จาก collection) พร้อม role เป็นหนึ่งใน SUPER/SERVICE/ADMIN เท่านั้น (RolesGuard)"
+      "description": "Body ตาม CreateFirmwareDto ส่งเป็น multipart/form-data — required: version (unique), name, file (ไฟล์ binary, จำกัดขนาดด้วย FIRMWARE_MAX_FILE_SIZE, default 100MB). Optional: description\n\nversion ซ้ำจะได้ 409 Conflict\n\nต้องใช้ User JWT ({{jwtToken}}, inherit จาก collection) พร้อม role เป็น SUPER หรือ SERVICE เท่านั้น (RolesGuard)"
      }
     },
     {
@@ -1345,7 +1345,7 @@
         }
        ]
       },
-      "description": "Body เป็น partial ของ CreateFirmwareDto ส่งเป็น multipart/form-data — version ที่ส่งมาจะถูกตัดทิ้ง (แก้ไม่ได้ย้อนหลัง, ต้องการเวอร์ชั่นใหม่ต้องอัปโหลดรายการใหม่). แนบ file ใหม่ = แทนที่ไฟล์เดิมแล้วลบไฟล์เก่าทิ้งหลังสำเร็จ\n\nต้องใช้ User JWT ({{jwtToken}}, inherit จาก collection) พร้อม role เป็นหนึ่งใน SUPER/SERVICE/ADMIN เท่านั้น (RolesGuard)"
+      "description": "Body เป็น partial ของ CreateFirmwareDto ส่งเป็น multipart/form-data — version ที่ส่งมาจะถูกตัดทิ้ง (แก้ไม่ได้ย้อนหลัง, ต้องการเวอร์ชั่นใหม่ต้องอัปโหลดรายการใหม่). แนบ file ใหม่ = แทนที่ไฟล์เดิมแล้วลบไฟล์เก่าทิ้งหลังสำเร็จ\n\nต้องใช้ User JWT ({{jwtToken}}, inherit จาก collection) พร้อม role เป็น SUPER หรือ SERVICE เท่านั้น (RolesGuard)"
      }
     },
     {
@@ -1370,7 +1370,74 @@
         }
        ]
       },
-      "description": "Hard delete — ลบทั้ง record ใน DB และไฟล์ใน S3\n\nต้องใช้ User JWT ({{jwtToken}}, inherit จาก collection) พร้อม role เป็นหนึ่งใน SUPER/SERVICE/ADMIN เท่านั้น (RolesGuard)"
+      "description": "Hard delete — ลบทั้ง record ใน DB และไฟล์ใน S3\n\nต้องใช้ User JWT ({{jwtToken}}, inherit จาก collection) พร้อม role เป็น SUPER หรือ SERVICE เท่านั้น (RolesGuard)"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Device Diagnostics",
+   "item": [
+    {
+     "name": "List device events",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/log/device-diag/events?page=1&limit=20",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "log",
+        "device-diag",
+        "events"
+       ],
+       "query": [
+        {
+         "key": "page",
+         "value": "1"
+        },
+        {
+         "key": "limit",
+         "value": "20"
+        }
+       ]
+      },
+      "description": "error/เหตุการณ์จากอุปกรณ์ กรองด้วย serial, severity, code, from, to — SUPER/SERVICE เท่านั้น"
+     }
+    },
+    {
+     "name": "List device health",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/log/device-diag/health?serial={{newDeviceSerial}}&page=1&limit=20",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "log",
+        "device-diag",
+        "health"
+       ],
+       "query": [
+        {
+         "key": "serial",
+         "value": "{{newDeviceSerial}}"
+        },
+        {
+         "key": "page",
+         "value": "1"
+        },
+        {
+         "key": "limit",
+         "value": "20"
+        }
+       ]
+      },
+      "description": "สถานะสุขภาพของกล่อง ต้องระบุ serial — SUPER/SERVICE เท่านั้น"
      }
     }
    ]

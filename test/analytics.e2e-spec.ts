@@ -1,7 +1,5 @@
-import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { API_PREFIX, createTestApp, unwrap } from './utils/create-test-app';
+import { API_PREFIX, unwrap, BASE_URL, createDb, Db } from './utils/harness';
 import { bearerUser } from './utils/auth';
 import {
   E2E_PREFIX,
@@ -20,8 +18,7 @@ import {
  * เทสชุดนี้จึงเป็นตัวยืนยันว่า LogDays เป็น hypertable จริงและ query ใช้งานได้
  */
 describe('Analytics: logday + graph (e2e)', () => {
-  let app: INestApplication;
-  let prisma: PrismaService;
+  let prisma: Db;
 
   const serial = serialFor(E2E_PREFIX, 1);
   let deviceId: string;
@@ -29,9 +26,7 @@ describe('Analytics: logday + graph (e2e)', () => {
   let probe2: string;
 
   beforeAll(async () => {
-    const ctx = await createTestApp();
-    app = ctx.app;
-    prisma = ctx.moduleRef.get(PrismaService);
+    prisma = createDb();
 
     await cleanupByPrefix(prisma, E2E_PREFIX);
     ({ deviceId } = await seedDevice(prisma, buildDevices(E2E_PREFIX)[0]));
@@ -52,12 +47,12 @@ describe('Analytics: logday + graph (e2e)', () => {
 
   afterAll(async () => {
     await cleanupByPrefix(prisma, E2E_PREFIX);
-    await app?.close();
+    await prisma?.$disconnect();
   });
 
   describe('GET /logday/:serial', () => {
     it('คืนสรุปรายวันแบ่งตาม time_bucket (พิสูจน์ว่า hypertable ใช้งานได้)', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/logday/${serial}`)
         .set('Authorization', bearerUser());
 
@@ -77,7 +72,7 @@ describe('Analytics: logday + graph (e2e)', () => {
     });
 
     it('รวมจำนวน samples ของทุก bucket ได้เท่ากับจำนวน log ทั้งหมดของทั้งสอง probe', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/logday/${serial}`)
         .set('Authorization', bearerUser());
 
@@ -89,7 +84,7 @@ describe('Analytics: logday + graph (e2e)', () => {
     });
 
     it('แยก bucket ต่อ probe ไม่เฉลี่ยข้าม probe — แต่ละวันมีแถวของทั้งสอง probe', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/logday/${serial}`)
         .set('Authorization', bearerUser());
       const rows = unwrap(res.body);
@@ -107,7 +102,7 @@ describe('Analytics: logday + graph (e2e)', () => {
     });
 
     it('samples รวมของแต่ละ probe ตรงกับจำนวนที่ seed ไว้ของ probe นั้น', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/logday/${serial}`)
         .set('Authorization', bearerUser());
 
@@ -121,7 +116,7 @@ describe('Analytics: logday + graph (e2e)', () => {
     });
 
     it('ชื่อ probe ติดมาจาก join ตาราง probes', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/logday/${serial}`)
         .set('Authorization', bearerUser());
 
@@ -130,7 +125,7 @@ describe('Analytics: logday + graph (e2e)', () => {
     });
 
     it('เรียง bucket จากใหม่ไปเก่า', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/logday/${serial}`)
         .set('Authorization', bearerUser());
 
@@ -141,7 +136,7 @@ describe('Analytics: logday + graph (e2e)', () => {
     // เดิม endpoint นี้ query ด้วย serial ตรง ๆ จึงคืน [] ให้ serial มั่ว
     // ตอนนี้ต้อง resolve เป็นจุดติดตั้งก่อน serial ที่ไม่มีในระบบจึงเป็น 404 ซึ่งบอกสาเหตุตรงกว่า
     it('คืน 404 เมื่อไม่มีอุปกรณ์ตาม serial นั้น', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/logday/${E2E_PREFIX}ไม่มีจริง`)
         .set('Authorization', bearerUser());
 
@@ -154,7 +149,7 @@ describe('Analytics: logday + graph (e2e)', () => {
      * จึงไม่กลายเป็น Decimal/string ตรงกับที่ interface DailyRollup ประกาศไว้เป็น number
      */
     it('ค่าสถิติออกมาเป็น number ตรงกับ type ที่ประกาศไว้', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/logday/${serial}`)
         .set('Authorization', bearerUser());
 
@@ -165,7 +160,7 @@ describe('Analytics: logday + graph (e2e)', () => {
     });
 
     it('avgTemp อยู่ระหว่าง minTemp กับ maxTemp และอยู่ในช่วงที่ seed ไว้', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/logday/${serial}`)
         .set('Authorization', bearerUser());
 
@@ -185,7 +180,7 @@ describe('Analytics: logday + graph (e2e)', () => {
       unwrap(body).find((s: { probeId: string }) => s.probeId === probeId);
 
     it('คืน 1 series ต่อ 1 probe พร้อม threshold ของ probe นั้น', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/graph/${serial}`)
         .set('Authorization', bearerUser());
 
@@ -205,7 +200,7 @@ describe('Analytics: logday + graph (e2e)', () => {
     });
 
     it('คืนค่าดิบ (ไม่ average) ของ log ในช่วง 24 ชม. ล่าสุด (default range=1d)', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/graph/${serial}`)
         .set('Authorization', bearerUser());
 
@@ -221,7 +216,7 @@ describe('Analytics: logday + graph (e2e)', () => {
     });
 
     it('ข้อมูลของแต่ละ probe ไม่ปนกัน — ทุก point อยู่ในเส้นของ probe ตัวเอง', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/graph/${serial}`)
         .query({ range: '7d' })
         .set('Authorization', bearerUser());
@@ -235,7 +230,7 @@ describe('Analytics: logday + graph (e2e)', () => {
     });
 
     it('probe ที่ส่งถี่น้อยกว่าได้ point น้อยกว่า (นับแยกเส้น ไม่ใช่กองเดียว)', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/graph/${serial}`)
         .query({ range: '7d' })
         .set('Authorization', bearerUser());
@@ -245,7 +240,7 @@ describe('Analytics: logday + graph (e2e)', () => {
     });
 
     it('ไม่มี series unassigned เมื่อทุก log ถูกผูก probe ครบ', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/graph/${serial}`)
         .query({ range: '7d' })
         .set('Authorization', bearerUser());
@@ -256,7 +251,7 @@ describe('Analytics: logday + graph (e2e)', () => {
     });
 
     it('probeId ที่ระบุ → ได้เส้นเดียว', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/graph/${serial}`)
         .query({ range: '7d', probeId: probe2 })
         .set('Authorization', bearerUser());
@@ -269,7 +264,7 @@ describe('Analytics: logday + graph (e2e)', () => {
     });
 
     it('probeId ที่ไม่ใช่ uuid → 400', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/graph/${serial}`)
         .query({ probeId: 'not-a-uuid' })
         .set('Authorization', bearerUser());
@@ -278,7 +273,7 @@ describe('Analytics: logday + graph (e2e)', () => {
     });
 
     it('เรียงจาก sendTime เก่าไปใหม่ในแต่ละเส้น (ตรงข้ามกับ logday)', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/graph/${serial}`)
         .set('Authorization', bearerUser());
 
@@ -289,10 +284,10 @@ describe('Analytics: logday + graph (e2e)', () => {
     });
 
     it('range=7d คืน point มากกว่า range=1d (default) เพราะครอบคลุมช่วงเวลานานกว่า', async () => {
-      const resDay = await request(app.getHttpServer())
+      const resDay = await request(BASE_URL)
         .get(`${API_PREFIX}/graph/${serial}`)
         .set('Authorization', bearerUser());
-      const resWeek = await request(app.getHttpServer())
+      const resWeek = await request(BASE_URL)
         .get(`${API_PREFIX}/graph/${serial}`)
         .query({ range: '7d' })
         .set('Authorization', bearerUser());
@@ -307,7 +302,7 @@ describe('Analytics: logday + graph (e2e)', () => {
     it('range=custom ใช้ from/to ที่ระบุ', async () => {
       const to = new Date();
       const from = new Date(to.getTime() - 3 * 60 * 60 * 1000);
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/graph/${serial}`)
         .query({ range: 'custom', from: from.toISOString(), to: to.toISOString() })
         .set('Authorization', bearerUser());
@@ -323,7 +318,7 @@ describe('Analytics: logday + graph (e2e)', () => {
     });
 
     it('range=custom ไม่ระบุ from/to → 400', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/graph/${serial}`)
         .query({ range: 'custom' })
         .set('Authorization', bearerUser());
@@ -332,7 +327,7 @@ describe('Analytics: logday + graph (e2e)', () => {
     });
 
     it('คืน 404 เมื่อไม่มีอุปกรณ์ตาม serial นั้น', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/graph/${E2E_PREFIX}ไม่มีจริง`)
         .set('Authorization', bearerUser());
 

@@ -63,6 +63,8 @@ model Hardware {
   warranty      Warranties[]
   log           LogDays[]
   notification  Notifications[]
+  events        DeviceEvents[]
+  health        DeviceHealth[]
   createAt      DateTime            @default(now()) @map("create_at")
   updateAt      DateTime            @default(now()) @updatedAt @map("update_at")
 
@@ -98,39 +100,39 @@ model DeviceAssignments {
 /// `channel` คือช่องที่อุปกรณ์อ้างถึงตัวเองใน payload (`LogDays.probe`) — เป็น business key
 /// คู่กับ `deviceId` จึงต้อง unique เพื่อให้ resolve `probeId` ตอน ingest ได้แบบ deterministic
 model Probes {
-  id                    String   @id @default(uuid()) @map("id")
-  deviceId              String   @map("device_id")
-  name                  String?  @default("P1") @map("name")
-  type                  String?  @default("SHT-31") @map("type")
-  channel               String   @default("1") @map("channel")
-  tempMin               Float    @default(0.00) @map("temp_min")
-  tempMax               Float    @default(0.00) @map("temp_max")
-  humiMin               Float    @default(0.00) @map("humi_min")
-  humiMax               Float    @default(0.00) @map("humi_max")
-  tempAdj               Float    @default(0.00) @map("temp_adj")
-  humiAdj               Float    @default(0.00) @map("humi_adj")
-  stampTime             String?  @default("5") @map("stamp_time")
-  doorQty               Int      @default(1) @map("door_qty")
-  position              String?  @map("position")
-  muteAlarmDuration     String?  @map("mute_alarm_duration")
-  doorSound             Boolean  @default(true) @map("door_sound")
-  doorAlarmTime         String?  @map("door_alarm_time")
-  muteDoorAlarmDuration String?  @map("mute_door_alarm_duration")
-  notiDelay             Int      @default(0) @map("noti_delay")
-  notiToNormal          Boolean  @default(true) @map("noti_to_normal")
-  notiMobile            Boolean  @default(true) @map("noti_mobile")
-  notiRepeat            Int      @default(1) @map("noti_repeat")
-  firstDay              Day      @default(OFF) @map("first_day")
-  secondDay             Day      @default(OFF) @map("second_day")
-  thirdDay              Day      @default(OFF) @map("third_day")
-  firstTime             String?  @default("0000") @map("first_time")
-  secondTime            String?  @default("0000") @map("second_time")
-  thirdTime             String?  @default("0000") @map("third_time")
-  device                Devices  @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  id                    String          @id @default(uuid()) @map("id")
+  deviceId              String          @map("device_id")
+  name                  String?         @default("P1") @map("name")
+  type                  String?         @default("SHT-31") @map("type")
+  channel               String          @default("1") @map("channel")
+  tempMin               Float           @default(0.00) @map("temp_min")
+  tempMax               Float           @default(0.00) @map("temp_max")
+  humiMin               Float           @default(0.00) @map("humi_min")
+  humiMax               Float           @default(0.00) @map("humi_max")
+  tempAdj               Float           @default(0.00) @map("temp_adj")
+  humiAdj               Float           @default(0.00) @map("humi_adj")
+  stampTime             String?         @default("5") @map("stamp_time")
+  doorQty               Int             @default(1) @map("door_qty")
+  position              String?         @map("position")
+  muteAlarmDuration     String?         @map("mute_alarm_duration")
+  doorSound             Boolean         @default(true) @map("door_sound")
+  doorAlarmTime         String?         @map("door_alarm_time")
+  muteDoorAlarmDuration String?         @map("mute_door_alarm_duration")
+  notiDelay             Int             @default(0) @map("noti_delay")
+  notiToNormal          Boolean         @default(true) @map("noti_to_normal")
+  notiMobile            Boolean         @default(true) @map("noti_mobile")
+  notiRepeat            Int             @default(1) @map("noti_repeat")
+  firstDay              Day             @default(OFF) @map("first_day")
+  secondDay             Day             @default(OFF) @map("second_day")
+  thirdDay              Day             @default(OFF) @map("third_day")
+  firstTime             String?         @default("0000") @map("first_time")
+  secondTime            String?         @default("0000") @map("second_time")
+  thirdTime             String?         @default("0000") @map("third_time")
+  device                Devices         @relation(fields: [deviceId], references: [id], onDelete: Cascade)
   log                   LogDays[]
   notification          Notifications[]
-  createAt              DateTime @default(now()) @map("create_at")
-  updateAt              DateTime @default(now()) @updatedAt @map("update_at")
+  createAt              DateTime        @default(now()) @map("create_at")
+  updateAt              DateTime        @default(now()) @updatedAt @map("update_at")
 
   // แทน @@index([deviceId]) เดิม — เป็น prefix ของ unique นี้อยู่แล้ว จึงซ้ำซ้อน
   @@unique([deviceId, channel])
@@ -270,42 +272,42 @@ model LogDays {
 // เป็น TimescaleDB hypertable บน createAt แล้ว (PK จริงใน DB เป็น composite (id, create_at)
 // แต่ schema ยังคง @id เดี่ยวไว้ตาม pattern เดียวกับ LogDays เพราะ id ยัง unique พอในทางปฏิบัติ)
 model Notifications {
-  id           String   @id @default(uuid()) @map("id")
-  serial       String   @map("serial")
-  message      String   @map("message")
-  detail       String   @map("detail")
-  status       Boolean  @default(false) @map("status")
-  deliveredSse Boolean  @default(false) @map("delivered_sse") // ส่งผ่าน SSE สำเร็จหรือยัง
-  deliveredFcm Boolean  @default(false) @map("delivered_fcm") // ส่งผ่าน FCM สำเร็จหรือยัง
+  id           String    @id @default(uuid()) @map("id")
+  serial       String    @map("serial")
+  message      String    @map("message")
+  detail       String    @map("detail")
+  status       Boolean   @default(false) @map("status")
+  deliveredSse Boolean   @default(false) @map("delivered_sse") // ส่งผ่าน SSE สำเร็จหรือยัง
+  deliveredFcm Boolean   @default(false) @map("delivered_fcm") // ส่งผ่าน FCM สำเร็จหรือยัง
   /// ผู้ใช้ (ฝั่ง dashboard) อ่าน/รับทราบการแจ้งเตือนนี้แล้วหรือยัง — คนละความหมายกับ deliveredSse/Fcm
   /// ที่บอกแค่ว่าส่งออกไปสำเร็จหรือไม่ ไม่ได้บอกว่ามีคนเห็นแล้ว
-  isRead       Boolean  @default(false) @map("is_read")
+  isRead       Boolean   @default(false) @map("is_read")
   readAt       DateTime? @map("read_at")
   /// หมวดแจ้งเตือน แยกจาก message string เพื่อ query/filter ได้โดยไม่ต้อง parse ซ้ำทุกครั้ง
   /// คำนวณตอน create() ด้วย notification-classifier.util.ts (TEMP|DOOR|INTERNET|PLUG|SDCARD|REPORT|OTHER)
-  category     String   @default("OTHER") @map("category")
+  category     String    @default("OTHER") @map("category")
   /// ระดับความสำคัญ คำนวณจาก classifier เดียวกัน (critical|warning|info)
-  severity     String   @default("info") @map("severity")
-  deviceId     String?  @map("device_id")
+  severity     String    @default("info") @map("severity")
+  deviceId     String?   @map("device_id")
   /// probe ที่เป็นต้นเหตุของการแจ้งเตือน — 1 device มีหลาย probe การแจ้งเตือนอุณหภูมิเกินช่วง
   /// จึงต้องบอกได้ว่า probe ไหน nullable ด้วยเหตุผลเดียวกับ LogDays.probeId
-  probeId      String?  @map("probe_id")
+  probeId      String?   @map("probe_id")
   /// channel ดิบตามที่อุปกรณ์ส่งมา — fallback เมื่อ resolve probeId ไม่ได้
-  probe        String?  @map("probe")
+  probe        String?   @map("probe")
   /// id ของแจ้งเตือนในระบบเดิม — กันแถวซ้ำจาก redeliver/replay/backfill (null = สร้างใน v2 เอง)
-  sourceId     String?  @map("source_id")
-  hardware     Hardware @relation(fields: [serial], references: [serial])
-  device       Devices? @relation(fields: [deviceId], references: [id])
-  probeRef     Probes?  @relation(fields: [probeId], references: [id], onDelete: SetNull)
-  createAt     DateTime @default(now()) @map("create_at")
-  updateAt     DateTime @default(now()) @updatedAt @map("update_at")
+  sourceId     String?   @map("source_id")
+  hardware     Hardware  @relation(fields: [serial], references: [serial])
+  device       Devices?  @relation(fields: [deviceId], references: [id])
+  probeRef     Probes?   @relation(fields: [probeId], references: [id], onDelete: SetNull)
+  createAt     DateTime  @default(now()) @map("create_at")
+  updateAt     DateTime  @default(now()) @updatedAt @map("update_at")
 
+  // unique ของ hypertable ต้องมี partition column (create_at) อยู่ใน key
+  @@unique([sourceId, createAt])
   @@index([serial, createAt])
   @@index([deviceId, createAt])
   @@index([probeId, createAt])
   @@index([deviceId, isRead])
-  // unique ของ hypertable ต้องมี partition column (create_at) อยู่ใน key
-  @@unique([sourceId, createAt])
   @@map("notifications")
 }
 
@@ -402,7 +404,7 @@ model ArchiveExport {
   /// ตารางต้นทางของไฟล์ archive: log_days | notifications | device_audit | user_audit
   /// (แถวเดิมก่อนมีคอลัมน์นี้ทั้งหมดคือ log_days จึงใช้เป็นค่า default)
   sourceTable String   @default("log_days") @map("source_table")
-  month       DateTime @db.Date @map("month")
+  month       DateTime @map("month") @db.Date
   rowCount    BigInt   @map("row_count")
   objectKey   String   @map("object_key")
   sha256      String   @map("sha256")
@@ -414,7 +416,7 @@ model ArchiveExport {
 
 // audit ของการ restore LogDayArchive กลับมาให้ query (กัน restore ซ้ำ / ใช้ทำ UI จัดการ)
 model ArchiveRestore {
-  month      DateTime @id @db.Date @map("month")
+  month      DateTime @id @map("month") @db.Date
   rowCount   BigInt   @map("row_count")
   objectKey  String   @map("object_key")
   restoredAt DateTime @default(now()) @map("restored_at")
@@ -429,7 +431,7 @@ model RestoredWindow {
   id          String    @id @default(uuid()) @map("id")
   sourceTable String    @map("source_table")
   deviceId    String    @map("device_id")
-  month       DateTime  @db.Date @map("month")
+  month       DateTime  @map("month") @db.Date
   /// pending | running | done | failed
   status      String    @default("pending") @map("status")
   rowCount    BigInt    @default(0) @map("row_count")
@@ -451,7 +453,7 @@ model ArchiveJobRun {
   /// export-and-drop | cleanup-restored
   job         String    @map("job")
   sourceTable String?   @map("source_table")
-  month       DateTime? @db.Date @map("month")
+  month       DateTime? @map("month") @db.Date
   /// running | succeeded | failed | skipped
   status      String    @default("running") @map("status")
   rowCount    BigInt?   @map("row_count")
@@ -482,4 +484,46 @@ model LegacySyncMap {
   @@id([entity, legacyId])
   @@index([entity, targetId])
   @@map("legacy_sync_map")
+}
+
+/// error/เหตุการณ์ภายในอุปกรณ์ สำหรับทีม service (SUPER/SERVICE) — ผูกกับกล่อง ไม่ใช่จุดติดตั้ง
+/// จึงไม่มีขอบเขต tenant เป็น TimescaleDB hypertable บน occurredAt (PK จริงใน DB คือ (id, occurred_at))
+/// เก็บ 1 ปีตาม retention policy ใน migration
+model DeviceEvents {
+  id         String   @id @default(uuid()) @map("id")
+  serial     String   @map("serial")
+  occurredAt DateTime @default(now()) @map("occurred_at")
+  /// info | warning | error | critical
+  severity   String   @map("severity")
+  code       String   @map("code")
+  message    String?  @map("message")
+  context    Json?    @map("context")
+  firmware   String?  @map("firmware")
+  /// จำนวนครั้งที่เกิด เมื่ออุปกรณ์รวม error ที่เกิดรัว ๆ เป็นแถวเดียว
+  count      Int      @default(1) @map("count")
+  hardware   Hardware @relation(fields: [serial], references: [serial], onDelete: Cascade)
+  createAt   DateTime @default(now()) @map("create_at")
+
+  // กันแถวซ้ำจาก MQTT QoS 1 redeliver
+  @@unique([serial, code, occurredAt])
+  @@index([serial, occurredAt])
+  @@index([severity, occurredAt])
+  @@map("device_events")
+}
+
+/// สถานะสุขภาพของกล่องตามรอบ — hypertable บน reportedAt เก็บ 90 วัน
+model DeviceHealth {
+  serial     String   @map("serial")
+  reportedAt DateTime @default(now()) @map("reported_at")
+  rssi       Int?     @map("rssi")
+  freeHeap   Int?     @map("free_heap")
+  /// วินาทีตั้งแต่ boot
+  uptime     Int?     @map("uptime")
+  battery    Int?     @map("battery")
+  firmware   String?  @map("firmware")
+  hardware   Hardware @relation(fields: [serial], references: [serial], onDelete: Cascade)
+  createAt   DateTime @default(now()) @map("create_at")
+
+  @@id([serial, reportedAt])
+  @@map("device_health")
 }

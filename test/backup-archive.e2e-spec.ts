@@ -1,14 +1,15 @@
-import { ConflictException } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
-import { Test, TestingModule } from '@nestjs/testing';
-import { Pool } from 'pg';
-import configuration from '../src/config/configuration';
-import { BackupModule, PG_POOL } from '../src/backup/backup.module';
-import { ArchiveExportService } from '../src/backup/archive-export.service';
-import { ArchiveRestoreService } from '../src/backup/archive-restore.service';
-import { ObjectStorageService } from '../src/backup/object-storage.service';
-import { archiveObjectKey, metaObjectKey, MonthString } from '../src/backup/archive.util';
-import { PrismaService } from '../src/prisma/prisma.service';
+import request from 'supertest';
+import { bearerUser } from './utils/auth';
+import {
+  API_PREFIX,
+  archiveObjectKey,
+  BASE_URL,
+  createArchiveStore,
+  createDb,
+  Db,
+  metaObjectKey,
+  unwrap,
+} from './utils/harness';
 import {
   buildDevices,
   cleanupByPrefix,
@@ -26,17 +27,22 @@ import {
  * เดือนจาก "วันนี้" เสมอ) จะมีวันแตะถึง กันไม่ให้เทสไปเขียนทับ backup จริงในอนาคต
  */
 describe('Backup archive export/restore (e2e, real MinIO + Postgres)', () => {
-  const MONTH = '2020-01' as MonthString;
+  const MONTH = '2020-01';
   const MONTH_START = new Date('2020-01-01T00:00:00.000Z');
   const PREFIX = 'E2E-ARCH-';
   const serial = serialFor(PREFIX, 1);
   const rowCount = 30;
 
-  let moduleRef: TestingModule;
-  let prisma: PrismaService;
-  let exporter: ArchiveExportService;
-  let restorer: ArchiveRestoreService;
-  let storage: ObjectStorageService;
+  let prisma: Db;
+  const storage = createArchiveStore();
+
+  const call = (method: 'get' | 'post' | 'delete', path: string) =>
+    request(BASE_URL)[method](`${API_PREFIX}/backup/${path}`).set('Authorization', bearerUser());
+
+  const listAvailable = async () =>
+    unwrap<{ month: string; restored: boolean; sizeBytes: number }[]>(
+      (await call('get', 'months').expect(200)).body,
+    );
 
   /** ตั้งค่าใน beforeAll — log ต้องผูก deviceId/probeId ให้ครบเพื่อพิสูจน์ว่า COPY พาไปด้วย */
   let deviceId: string;
@@ -75,16 +81,7 @@ describe('Backup archive export/restore (e2e, real MinIO + Postgres)', () => {
   }
 
   beforeAll(async () => {
-    moduleRef = await Test.createTestingModule({
-      imports: [
-        ConfigModule.forRoot({ isGlobal: true, load: [configuration], cache: true }),
-        BackupModule,
-      ],
-    }).compile();
-    prisma = moduleRef.get(PrismaService);
-    exporter = moduleRef.get(ArchiveExportService);
-    restorer = moduleRef.get(ArchiveRestoreService);
-    storage = moduleRef.get(ObjectStorageService);
+    prisma = createDb();
 
     // ป้องกันเขียนทับ backup จริง: ต้องไม่มี export ของเดือนนี้อยู่ก่อนแล้ว
     const existing = await prisma.archiveExport.findUnique({
@@ -107,13 +104,12 @@ describe('Backup archive export/restore (e2e, real MinIO + Postgres)', () => {
 
   afterAll(async () => {
     await cleanupAll();
-    // PG_POOL เป็น raw pg.Pool ไม่มี OnModuleDestroy — ต้องปิดเองไม่งั้น jest process ค้าง
-    await moduleRef.get<Pool>(PG_POOL).end();
-    await moduleRef.close();
+    storage.close();
+    await prisma?.$disconnect();
   });
 
   it('exportMonth: COPY -> gzip -> upload ขึ้น MinIO จริง แล้วบันทึก audit row', async () => {
-    const meta = await exporter.exportMonth(MONTH);
+    const meta = unwrap((await call('post', `exports/${MONTH}`).expect(201)).body);
 
     expect(meta.rowCount).toBe(rowCount);
     expect(meta.month).toBe(MONTH);
@@ -131,7 +127,7 @@ describe('Backup archive export/restore (e2e, real MinIO + Postgres)', () => {
   });
 
   it('listAvailable: เห็น object ที่เพิ่ง upload จริงบน MinIO ว่ายังไม่ถูก restore', async () => {
-    const available = await restorer.listAvailable();
+    const available = await listAvailable();
     const entry = available.find((a) => a.month === MONTH);
 
     expect(entry).toBeDefined();
@@ -140,7 +136,7 @@ describe('Backup archive export/restore (e2e, real MinIO + Postgres)', () => {
   });
 
   it('restoreMonth: download -> gunzip -> COPY เข้า LogDayArchive และข้อมูลตรงกับต้นฉบับ (สำหรับทำ report)', async () => {
-    const result = await restorer.restoreMonth(MONTH);
+    const result = unwrap((await call('post', `restores/${MONTH}`).expect(201)).body);
 
     expect(result.rowCount).toBe(rowCount);
 
@@ -163,19 +159,19 @@ describe('Backup archive export/restore (e2e, real MinIO + Postgres)', () => {
     });
   });
 
-  it('restoreMonth ซ้ำ: ปฏิเสธด้วย ConflictException กันโดน restore ซ้ำ', async () => {
-    await expect(restorer.restoreMonth(MONTH)).rejects.toThrow(ConflictException);
+  it('restoreMonth ซ้ำ: ปฏิเสธด้วย 409 กันโดน restore ซ้ำ', async () => {
+    await call('post', `restores/${MONTH}`).expect(409);
   });
 
   it('listAvailable: หลัง restore แล้วสถานะต้องเปลี่ยนเป็น restored=true', async () => {
-    const available = await restorer.listAvailable();
+    const available = await listAvailable();
     const entry = available.find((a) => a.month === MONTH);
 
     expect(entry?.restored).toBe(true);
   });
 
   it('removeMonth: เคลียร์ LogDayArchive + audit row ออก แต่ไฟล์บน MinIO ต้องยังอยู่', async () => {
-    const result = await restorer.removeMonth(MONTH);
+    const result = unwrap((await call('delete', `restores/${MONTH}`).expect(200)).body);
 
     expect(result.removedRows).toBe(rowCount);
 
