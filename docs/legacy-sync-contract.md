@@ -147,7 +147,7 @@ probe ต้องมาหลัง device ของ serial นั้น (relay
 - **มี v2 ได้ชุดเดียวต่อ broker/vhost** ถ้า v2 รุ่นเก่ายัง consume `log_queue` และ `device_online_queue` อยู่
   สองชุดจะแบ่ง message กัน ต้องหยุดรุ่นเก่าก่อน หรือใช้ vhost ใหม่แล้วเปลี่ยน `RABBITMQ_V2` ของระบบเดิม
 - Redis ต้องไม่ใช้ key ร่วมกับรุ่นเก่า (คนละ DB index หรือ flush ก่อน) เพราะ cache ผูกกับ id ของ DB เดิม
-- ข้อมูลที่มีเฉพาะใน v2 เดิม (partner API key, user audit, firmware) ไม่ถูกย้ายโดย sync
+- ข้อมูลที่มีเฉพาะใน v2 เดิม (user audit, firmware) ไม่ถูกย้ายโดย sync
 - DB ใหม่ยังมี retention 6 เดือนของ `log_days` ต้องตั้ง archive ตาม `docs/archive-operations.md` ก่อนครบกำหนด
 - probe สองตัวใน channel เดียวกันของกล่องเดียว v2 เก็บได้ตัวเดียว (ตัวที่ apply ทีหลัง) ให้แก้ในระบบเดิม
   ก่อน snapshot และการลบตัวที่ v2 ถืออยู่ทีหลังจะลบ probe ของช่องนั้นใน v2
@@ -235,4 +235,4 @@ cutover ทำครั้งเดียวสำหรับทุก tenant
 
 - **Firmwares**: ไฟล์ firmware ไม่ได้ส่งผ่าน queue ให้ใช้ `npm run migrate:firmware` ซ้ำก่อน cutover
 - **รูป `positionPic`**: sync ไปแค่ URL เดิม ส่วนไฟล์จะ copy ทีเดียวตอน cutover
-- **Audit / partner key**: ไม่ sync
+- **Audit**: ไม่ sync

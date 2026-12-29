@@ -16,7 +16,6 @@ import {
   buildRmqLogOptions,
   buildRmqOptions,
 } from './config/rabbitmq.config';
-import { buildGrpcOptions } from './config/grpc.config';
 import { useCompression } from './common/http/compression';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
@@ -104,14 +103,11 @@ async function bootstrap(): Promise<void> {
       app.connectMicroservice(buildRmqLegacySyncOptions(config), { inheritAppConfig: true });
       logger.log('Legacy sync consumer enabled');
     }
-    // attach gRPC microservice สำหรับ Partner API (third-party) — เดียวที่ใช้ gRPC ในโปรเจคนี้
-    // ดู docs/adr/0003-partner-api-keys-scope-by-ward.md และ docs/adr/0004-device-tenant-scope.md
-    app.connectMicroservice(buildGrpcOptions(config), { inheritAppConfig: true });
 
     await withTimeout(
       app.startAllMicroservices(),
       STARTUP_TIMEOUT_MS,
-      'startAllMicroservices (MQTT/RabbitMQ/gRPC connect)',
+      'startAllMicroservices (MQTT/RabbitMQ connect)',
     );
 
     const port = config.get<number>('port') ?? 3000;
@@ -119,7 +115,6 @@ async function bootstrap(): Promise<void> {
     logger.log(`HTTP server listening on :${port}`);
     logger.log('MQTT microservice connected');
     logger.log('RabbitMQ log consumer connected');
-    logger.log('Partner API gRPC microservice connected');
   } catch (err) {
     // ห้ามใช้ Nest/Pino logger ที่นี่ — จุดพังที่พบบ่อยที่สุดคือก่อน useLogger() ถูกเรียก
     // (log ที่ buffer ไว้จะไม่มีวัน flush ถ้า NestFactory.create() ไม่ resolve)

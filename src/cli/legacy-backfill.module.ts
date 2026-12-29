@@ -7,7 +7,7 @@ import { RedisModule } from '../redis/redis.module';
 import { ObservabilityModule } from '../observability/observability.module';
 import { LegacySyncModule } from '../legacy-sync/legacy-sync.module';
 
-/** module แบบเบาสำหรับ CLI backfill — ไม่ต่อ MQTT / RabbitMQ consumer / gRPC */
+/** module แบบเบาสำหรับ CLI backfill — ไม่ต่อ MQTT / RabbitMQ consumer */
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, load: [configuration], cache: true }),

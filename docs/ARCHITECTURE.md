@@ -78,7 +78,7 @@ From `src/main.ts` — hybrid application:
 1. `NestFactory.create(AppModule, { bufferLogs: true })` (guarded by a 30-second timeout to prevent hanging if DB/MQTT connection fails without rejecting).
 2. Global setup: `ValidationPipe` (`transform`, `whitelist`), `HttpExceptionFilter`, `ResponseInterceptor` (wraps every response as `{ success, message, data, timestamp, statusCode }`), global prefix `log`, permissive CORS (`origin: '*'`, no cookies — clients send fetch/EventSource with an Authorization header).
 3. Swagger is enabled only outside production, mounted at `/docs`, with 2 bearer schemes (`jwt`, `device`).
-4. `connectMicroservice` attaches MQTT, RabbitMQ (general events), RabbitMQ (log/telemetry on a separate queue so high volume doesn't block the other queue), gRPC (partner API), and — only when `LEGACY_SYNC_ENABLED=true` — RabbitMQ `legacy_sync_queue`.
+4. `connectMicroservice` attaches MQTT, RabbitMQ (general events), RabbitMQ (log/telemetry on a separate queue so high volume doesn't block the other queue), and — only when `LEGACY_SYNC_ENABLED=true` — RabbitMQ `legacy_sync_queue`.
 5. `startAllMicroservices()` (same timeout guard), then `listen()`.
 
 ## 6. Ingestion Paths
@@ -105,9 +105,9 @@ Reviewed 2026-11: about 1,000 boxes reporting every 5 minutes is about 3.3 messa
 
 - load grows by roughly 50–100× (about 10,000 boxes or more, or reporting every few seconds);
 - several teams need to deploy independently and keep colliding;
-- one part needs a very different SLA or exposure (e.g. the partner API, or ingest uptime guarantees).
+- one part needs a very different SLA or exposure (e.g. ingest uptime guarantees).
 
-The cheap first step is **role-based deployment**: the same image, with env flags choosing which transports a deployment starts (`ingest`: MQTT + RabbitMQ consumers; `api`: REST + SSE; `partner`: gRPC; `worker`: the existing CLI jobs). That needs cross-process SSE fan-out first (see above).
+The cheap first step is **role-based deployment**: the same image, with env flags choosing which transports a deployment starts (`ingest`: MQTT + RabbitMQ consumers; `api`: REST + SSE; `worker`: the existing CLI jobs). That needs cross-process SSE fan-out first (see above).
 
 ## 7. Notification Fan-out
 

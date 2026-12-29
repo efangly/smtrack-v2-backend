@@ -19,7 +19,7 @@ export interface DeviceLocation {
 }
 
 /**
- * scope ของโค้ดที่ไม่ได้ทำงานแทนผู้ใช้ — partner (ตรวจ tenant ของ key เอง) และ /adjust (ตั้งใจไม่ login)
+ * scope ของโค้ดที่ไม่ได้ทำงานแทนผู้ใช้ — /adjust (ตั้งใจไม่ login)
  * ส่งค่านี้ให้ชัดว่าไม่กรอง แทนที่จะปล่อย scope เป็น optional ซึ่งลืมส่งแล้วกลายเป็นเห็นทุกอย่างเงียบ ๆ
  */
 export const SYSTEM_SCOPE: AccessScope = { kind: 'GLOBAL' };

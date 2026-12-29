@@ -41,7 +41,7 @@ export function startOfMonthUtc(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
 }
 
-/** ช่วงย้อนหลังที่ API ต้องอ่านจาก log_days ได้เสมอโดยไม่ต้อง restore (range=30d ของ graph/partner) */
+/** ช่วงย้อนหลังที่ API ต้องอ่านจาก log_days ได้เสมอโดยไม่ต้อง restore (range=30d ของ graph) */
 export const ALWAYS_HOT_DAYS = 30;
 
 /**
