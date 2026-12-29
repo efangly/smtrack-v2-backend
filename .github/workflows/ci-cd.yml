@@ -50,6 +50,36 @@ jobs:
       - run: npm test -- --ci
       - run: npm run build
 
+  # Go rewrite (docs/go-migration-plan.md): tested here, not built or deployed until the switch
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: timescale/timescaledb:latest-pg17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gotest
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d gotest" --health-interval 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: go
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
+          cache-dependency-path: go/go.sum
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -count=1 ./...
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gotest?sslmode=disable
+      - run: go build ./...
+
   image:
     needs: test
     if: github.event_name != 'pull_request'
@@ -134,7 +164,7 @@ jobs:
           exit 1
 
   notify:
-    needs: [test, image, deploy]
+    needs: [test, go, image, deploy]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -146,6 +176,7 @@ jobs:
           TEST: ${{ needs.test.result }}
           IMAGE: ${{ needs.image.result }}
           DEPLOY: ${{ needs.deploy.result }}
+          GO: ${{ needs.go.result }}
           IMAGE_TAG: ${{ needs.image.outputs.tag }}
           # ส่งผ่าน env เสมอ ห้ามแทน ${{ }} ลง script ตรง ๆ (commit message/branch คือ input ที่ควบคุมไม่ได้)
           COMMIT_MSG: ${{ github.event.head_commit.message || github.event.pull_request.title }}
@@ -160,9 +191,9 @@ jobs:
           icon() { case "$1" in success) echo "✅";; failure) echo "❌";; cancelled) echo "🚫";; *) echo "⏭️";; esac; }
           esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
 
-          if [[ "$TEST" == failure || "$IMAGE" == failure || "$DEPLOY" == failure ]]; then
+          if [[ "$TEST" == failure || "$GO" == failure || "$IMAGE" == failure || "$DEPLOY" == failure ]]; then
             title="❌ <b>Build failed</b>"
-          elif [[ "$TEST" == cancelled || "$IMAGE" == cancelled || "$DEPLOY" == cancelled ]]; then
+          elif [[ "$TEST" == cancelled || "$GO" == cancelled || "$IMAGE" == cancelled || "$DEPLOY" == cancelled ]]; then
             title="🚫 <b>Build cancelled</b>"
           else
             title="✅ <b>Build succeeded</b>"
@@ -174,7 +205,7 @@ jobs:
           <b>Commit:</b> <code>${GITHUB_SHA::7}</code> $(echo "$COMMIT_MSG" | head -n1 | cut -c1-200 | esc)
           <b>By:</b> $(echo "$GITHUB_ACTOR" | esc)
 
-          $(icon "$TEST") test   $(icon "$IMAGE") image   $(icon "$DEPLOY") deploy"
+          $(icon "$TEST") test   $(icon "$GO") go   $(icon "$IMAGE") image   $(icon "$DEPLOY") deploy"
           if [[ "$IMAGE" == success ]]; then
             msg="${msg}
           <b>Image:</b> <code>$(echo "${IMAGE_REPO}:${IMAGE_TAG}" | esc)</code>"
