@@ -403,6 +403,42 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
     });
   });
 
+  describe('แถวมาช้าจำนวนไม่น้อยกว่าไฟล์เดิม หลัง chunk ถูก drop', () => {
+    const SPARSE = '2020-06' as MonthString;
+    const SPARSE_START = new Date('2020-06-01T00:00:00.000Z');
+    const row = (id: string, day: number, createAt: Date) => ({
+      id,
+      serial,
+      deviceId,
+      probeId,
+      probe: '1',
+      temp: 5,
+      tempDisplay: 5,
+      sendTime: new Date(Date.UTC(2020, 5, day, 12, 0, 0)),
+      createAt,
+    });
+
+    afterAll(async () => {
+      await prisma.logDays.deleteMany({ where: { serial } });
+      await prisma.archiveExport.deleteMany({ where: { month: SPARSE_START } });
+      for (const key of [archiveObjectKey(SPARSE), metaObjectKey(SPARSE)]) {
+        if (await storage.exists(key)) await storage.delete(key);
+      }
+    });
+
+    it('ผสานกับไฟล์เดิม ไม่เขียนทับ: เดิม 1 แถว มาช้า 2 แถว ได้ 3', async () => {
+      await prisma.logDays.createMany({ data: [row('sparse-old', 1, SPARSE_START)] });
+      await exporter.exportMonth(SPARSE);
+      await prisma.logDays.deleteMany({ where: { serial } }); // จำลอง drop chunk
+
+      await prisma.logDays.createMany({
+        data: [row('sparse-new-1', 2, new Date()), row('sparse-new-2', 3, new Date())],
+      });
+
+      expect((await exporter.exportMonth(SPARSE)).rowCount).toBe(3);
+    });
+  });
+
   it('GET /health/archive ตอบ JSON สถานะ archive (200 ok หรือ 503 degraded) โดยไม่ต้องมี token', async () => {
     const res = await request(app.getHttpServer()).get(`${API_PREFIX}/health/archive`);
     expect([200, 503]).toContain(res.status);

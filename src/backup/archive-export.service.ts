@@ -92,8 +92,12 @@ export class ArchiveExportService {
       where: { sourceTable_month: { sourceTable: table, month: from } },
       select: { rowCount: true },
     });
+    // เดือนที่เคย archive แล้วต้องผสานกับไฟล์เดิมเสมอ: หลัง drop chunk แถวมาช้าอาจมีจำนวนเท่าหรือมากกว่า
+    // ไฟล์เดิม เทียบจำนวนจึงบอกไม่ได้ว่าแถวเก่ายังอยู่ใน DB หรือเปล่า
+    // ยกเว้นไฟล์หายไป และ DB ยังมีแถวครบ → export ใหม่จาก DB ได้เลย
     const merge = existing
-      ? (await this.countRows(table, from, to)) < Number(existing.rowCount)
+      ? (await this.storage.exists(key)) ||
+        (await this.countRows(table, from, to)) < Number(existing.rowCount)
       : false;
 
     // เวลาที่ใช้เทียบหา "ข้อมูลมาช้า" ภายหลัง ต้องจับก่อนเริ่ม COPY — แถวที่ commit ระหว่าง COPY
