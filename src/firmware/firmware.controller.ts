@@ -48,8 +48,8 @@ const uploadedFirmwarePipe = (required: boolean) =>
     fileIsRequired: required,
   });
 
-// หมายเหตุ: การจัดการรายการ (สร้าง/แก้ไข/ลบ/list/detail) เป็นงานแอดมิน guard ด้วย JwtAuthGuard
-// + RolesGuard เหมือน warranties/device-repair — ส่วน /latest และ /download/:version เปิด public
+// หมายเหตุ: firmware เป็นรายการเดียวใช้ร่วมกันทุก tenant การสร้าง/แก้ไข/ลบจึงเป็นของเจ้าของระบบ
+// (SUPER/SERVICE) เท่านั้น ส่วน list/detail ให้ ADMIN ดูได้ — ส่วน /latest และ /download/:version เปิด public
 // ไม่ guard เพราะเป็น endpoint ที่อุปกรณ์ IoT เรียกโดยตรงตอนเช็ค/โหลด OTA (ยังไม่มี device-token
 // flow สำหรับ use case นี้)
 @ApiTags('firmware')
@@ -60,7 +60,7 @@ export class FirmwareController {
   @Post()
   @ApiBearerAuth('jwt')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER, Role.SERVICE, Role.ADMIN)
+  @Roles(Role.SUPER, Role.SERVICE)
   @UseInterceptors(firmwareFileInterceptor())
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -118,7 +118,7 @@ export class FirmwareController {
   @Put(':id')
   @ApiBearerAuth('jwt')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER, Role.SERVICE, Role.ADMIN)
+  @Roles(Role.SUPER, Role.SERVICE)
   @UseInterceptors(firmwareFileInterceptor())
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -143,7 +143,7 @@ export class FirmwareController {
   @Delete(':id')
   @ApiBearerAuth('jwt')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER, Role.SERVICE, Role.ADMIN)
+  @Roles(Role.SUPER, Role.SERVICE)
   remove(
     @Param('id') id: string,
     @Req() req: Request & { user: JwtPayloadDto },

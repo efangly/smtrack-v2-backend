@@ -6,15 +6,10 @@ import { TelemetryService } from '../telemetry/telemetry.service';
 import { CreateTelemetryDto } from '../telemetry/dto/create-telemetry.dto';
 import { TraceService } from '../observability/trace.service';
 import { MetricsService } from '../observability/metrics.service';
+import { sharedSubscription } from './shared-subscription';
 
-/**
- * subscribe log แบบ shared subscription (MQTT 5 / mosquitto ≥2): broker ส่งแต่ละ message ให้
- * replica เดียวในกลุ่ม — รันหลาย replica แล้วไม่ insert/แจ้งเตือนซ้ำ (Nest ตัด `$share/<group>/` ออกตอน match)
- * ตั้ง MQTT_SHARED_GROUP=none เพื่อปิด เช่นกับ broker ที่ไม่รองรับ
- */
-const LOG_GROUP = process.env.MQTT_SHARED_GROUP || 'smtrack-ingest';
-const LOG_SUBSCRIPTION =
-  LOG_GROUP === 'none' ? 'devices/+/log' : `$share/${LOG_GROUP}/devices/+/log`;
+// หลาย replica ต้องไม่ insert/แจ้งเตือนซ้ำ จึง subscribe แบบ shared
+const LOG_SUBSCRIPTION = sharedSubscription('devices/+/log');
 
 /**
  * MQTT message handlers — หน้าที่แค่รับ/แปลง payload แล้วเรียก service

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { extname } from 'node:path';
 import { Readable } from 'node:stream';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
@@ -48,6 +48,11 @@ export class FirmwareService {
     return this.storage.upload(key, file.buffer, file.mimetype);
   }
 
+  /** SHA-256 (hex) ให้อุปกรณ์ตรวจไฟล์ที่ดาวน์โหลดก่อนติดตั้ง */
+  private checksumOf(file: Express.Multer.File): string {
+    return createHash('sha256').update(file.buffer).digest('hex');
+  }
+
   async create(
     dto: CreateFirmwareDto,
     file: Express.Multer.File,
@@ -62,6 +67,7 @@ export class FirmwareService {
           fileKey,
           fileName: file.originalname,
           fileSize: file.size,
+          checksum: this.checksumOf(file),
         },
       });
       this.emitChanged('created', firmware, actor);
@@ -124,11 +130,17 @@ export class FirmwareService {
     void _unusedVersion;
 
     let previousFileKey: string | null = null;
-    let fileFields: { fileKey: string; fileName: string; fileSize: number } | undefined;
+    let fileFields:
+      { fileKey: string; fileName: string; fileSize: number; checksum: string } | undefined;
     if (file) {
       previousFileKey = (await this.findOne(id)).fileKey;
       const fileKey = await this.uploadFile(file);
-      fileFields = { fileKey, fileName: file.originalname, fileSize: file.size };
+      fileFields = {
+        fileKey,
+        fileName: file.originalname,
+        fileSize: file.size,
+        checksum: this.checksumOf(file),
+      };
     }
 
     let firmware: Firmwares;

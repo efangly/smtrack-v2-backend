@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { FirmwareController } from './firmware.controller';
 import { FirmwareService } from './firmware.service';
+import { ROLES_KEY } from '../common/decorators/roles.decorator';
+import { Role } from '../common/enums/role.enum';
 
 describe('FirmwareController', () => {
   let controller: FirmwareController;
@@ -43,6 +45,16 @@ describe('FirmwareController', () => {
 
     controller = module.get(FirmwareController);
   });
+
+  it.each(['create', 'update', 'remove'] as const)(
+    '%s ให้เฉพาะ SUPER/SERVICE เพราะ firmware ใช้ร่วมกันทุก tenant',
+    (method) => {
+      expect(Reflect.getMetadata(ROLES_KEY, FirmwareController.prototype[method])).toEqual([
+        Role.SUPER,
+        Role.SERVICE,
+      ]);
+    },
+  );
 
   it('create ส่ง dto, ไฟล์ และ actor จาก JWT ให้ service', async () => {
     firmwareService.create.mockResolvedValue({ id: 'fw-1' });

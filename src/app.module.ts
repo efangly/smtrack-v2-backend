@@ -21,6 +21,7 @@ import { DeviceConfigModule } from './device-config/device-config.module';
 import { DeviceRepairModule } from './device-repair/device-repair.module';
 import { WarrantiesModule } from './warranties/warranties.module';
 import { FirmwareModule } from './firmware/firmware.module';
+import { DeviceDiagModule } from './device-diag/device-diag.module';
 import { UserAuditModule } from './user-audit/user-audit.module';
 import { LogdayModule } from './logday/logday.module';
 import { GraphModule } from './graph/graph.module';
@@ -59,6 +60,7 @@ import { LegacySyncModule } from './legacy-sync/legacy-sync.module';
     DeviceRepairModule,
     WarrantiesModule,
     FirmwareModule,
+    DeviceDiagModule,
     UserAuditModule,
     // supporting modules
     LogdayModule,
