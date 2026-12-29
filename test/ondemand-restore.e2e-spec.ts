@@ -1,16 +1,16 @@
 import request from 'supertest';
-import { gzipSync } from 'node:zlib';
-import { PassThrough } from 'node:stream';
-import { INestApplication } from '@nestjs/common';
-import { ArchiveExportService } from '../src/backup/archive-export.service';
-import { RestoredWindowService } from '../src/backup/restored-window.service';
-import { ObjectStorageService } from '../src/backup/object-storage.service';
-import { PG_POOL } from '../src/backup/backup.tokens';
-import { Pool } from 'pg';
-import { archiveObjectKey, metaObjectKey, MonthString } from '../src/backup/archive.util';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { API_PREFIX, createTestApp, unwrap } from './utils/create-test-app';
 import { bearerUser } from './utils/auth';
+import {
+  API_PREFIX,
+  archiveJob,
+  archiveObjectKey,
+  BASE_URL,
+  createArchiveStore,
+  createDb,
+  Db,
+  metaObjectKey,
+  unwrap,
+} from './utils/harness';
 import {
   buildDevices,
   cleanupByPrefix,
@@ -20,14 +20,14 @@ import {
 } from './fixtures/seed-data';
 
 /**
- * On-demand restore ตลอดสาย (HTTP -> guard/scope -> RestoredWindowService -> object storage จริง
+ * On-demand restore ตลอดสาย (HTTP -> guard/scope -> restored window -> object storage จริง
  * -> log_day_archive -> response) บน Postgres/TimescaleDB และ S3 จริงตาม env
  *
  * ใช้เดือน 2020-03 ที่อยู่นอก hot window เสมอ และจำลองการ drop chunk ด้วยการลบแถวออกจาก log_days
  * เองหลัง export (ไม่ต้องรอเวลา ไม่แตะ retention policy)
  */
 describe('On-demand restore (e2e, real Postgres + object storage)', () => {
-  const MONTH = '2020-03' as MonthString;
+  const MONTH = '2020-03';
   const MONTH_START = new Date('2020-03-01T00:00:00.000Z');
   const PREFIX = 'E2E-ODR-';
   const serial = serialFor(PREFIX, 1);
@@ -37,14 +37,30 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
   /** 1 แถวต่อวัน เที่ยงวัน — วันที่ 5..14 = 10 แถวอยู่ในช่วง FROM..TO */
   const IN_RANGE = 10;
 
-  let app: INestApplication;
-  let prisma: PrismaService;
-  let exporter: ArchiveExportService;
-  let restored: RestoredWindowService;
-  let storage: ObjectStorageService;
+  let prisma: Db;
+  const storage = createArchiveStore();
   let deviceId: string;
   let probeId: string;
   let staticName: string;
+
+  const exportMonth = async (month: string) =>
+    unwrap<{ rowCount: number }>(
+      (
+        await request(BASE_URL)
+          .post(`${API_PREFIX}/backup/exports/${month}`)
+          .set('Authorization', bearerUser())
+          .expect(201)
+      ).body,
+    );
+
+  /** เดือนของ log_days ที่ระบบมองว่ายังค้าง archive (อ่านจาก dry-run ซึ่งไม่เขียนอะไร) */
+  const pendingMonths = async (): Promise<string[]> => {
+    const { code, output } = await archiveJob('backfill', '--dry-run', '--table=log_days');
+    expect(code).toBe(0);
+    return [...output.matchAll(/backfill log_days (\d{4}-\d{2}):/g)].map((m) => m[1]);
+  };
+
+  const cleanupRestored = async () => expect((await archiveJob('cleanup-restored')).code).toBe(0);
 
   async function cleanupAll() {
     await prisma.restoredWindow.deleteMany({ where: { month: MONTH_START } });
@@ -57,11 +73,7 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
   }
 
   beforeAll(async () => {
-    ({ app } = await createTestApp({ realObjectStorage: true }));
-    prisma = app.get(PrismaService);
-    exporter = app.get(ArchiveExportService);
-    restored = app.get(RestoredWindowService);
-    storage = app.get(ObjectStorageService);
+    prisma = createDb();
 
     // กันเขียนทับ archive จริง
     const existing = await prisma.archiveExport.findFirst({ where: { month: MONTH_START } });
@@ -86,15 +98,14 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
     });
 
     // archive เดือนนี้ แล้วจำลอง chunk drop: log_days ไม่เหลือแถวของเดือนนั้นเลย
-    await exporter.exportMonth(MONTH);
+    await exportMonth(MONTH);
     await prisma.logDays.deleteMany({ where: { serial } });
   }, 60_000);
 
   afterAll(async () => {
     await cleanupAll();
-    // PG_POOL เป็น raw pg.Pool ไม่มี OnModuleDestroy — ต้องปิดเองไม่งั้น jest process ค้าง
-    await app.get<Pool>(PG_POOL).end();
-    await app.close();
+    storage.close();
+    await prisma?.$disconnect();
   });
 
   const graphUrl = (id = staticName) =>
@@ -106,19 +117,19 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
   });
 
   it('ไม่มี token → 401 / ไม่ใช่ SUPER-SERVICE → 403 ที่ /backup/months', async () => {
-    await request(app.getHttpServer()).get(`${API_PREFIX}/backup/months`).expect(401);
-    await request(app.getHttpServer())
+    await request(BASE_URL).get(`${API_PREFIX}/backup/months`).expect(401);
+    await request(BASE_URL)
       .get(`${API_PREFIX}/backup/months`)
       .set('Authorization', bearerUser({ role: 'USER' }))
       .expect(403);
-    await request(app.getHttpServer())
+    await request(BASE_URL)
       .get(`${API_PREFIX}/backup/months`)
       .set('Authorization', bearerUser({ role: 'SERVICE' }))
       .expect(200);
   });
 
   it('ผู้ใช้ต่าง tenant ขอ graph ย้อนหลัง → ไม่เห็นอุปกรณ์ และไม่เกิดการ restore เลย', async () => {
-    await request(app.getHttpServer())
+    await request(BASE_URL)
       .get(graphUrl())
       .set('Authorization', bearerUser({ tenantId: 'other-tenant', role: 'ADMIN' }))
       .expect(404);
@@ -126,7 +137,7 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
   });
 
   it('GET /graph ช่วงเก่า: restore อัตโนมัติจาก archive แล้วคืนข้อมูลครบ (ไม่ใช่ 202)', async () => {
-    const res = await request(app.getHttpServer())
+    const res = await request(BASE_URL)
       .get(graphUrl())
       .set('Authorization', bearerUser())
       .expect(200);
@@ -156,7 +167,7 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
     const before = await prisma.restoredWindow.findFirstOrThrow({ where: { deviceId } });
     await new Promise((r) => setTimeout(r, 20));
 
-    const res = await request(app.getHttpServer())
+    const res = await request(BASE_URL)
       .get(graphUrl())
       .set('Authorization', bearerUser())
       .expect(200);
@@ -171,7 +182,7 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
 
   it('GET /telemetry ช่วงเก่า: อ่านจาก archive ที่ restore ไว้ พร้อมแบ่งหน้า', async () => {
     const page = async (n: number) =>
-      request(app.getHttpServer())
+      request(BASE_URL)
         .get(`${API_PREFIX}/telemetry`)
         .query({ deviceId, from: FROM, to: TO, limit: 4, page: n })
         .set('Authorization', bearerUser())
@@ -191,7 +202,7 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
   });
 
   it('GET /telemetry ที่ to เก่าแต่ไม่ระบุ from → 400', async () => {
-    await request(app.getHttpServer())
+    await request(BASE_URL)
       .get(`${API_PREFIX}/telemetry`)
       .query({ deviceId, to: TO })
       .set('Authorization', bearerUser())
@@ -199,7 +210,7 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
   });
 
   it('ขอย้อนหลังเกิน 6 เดือน → 400', async () => {
-    await request(app.getHttpServer())
+    await request(BASE_URL)
       .get(
         `${API_PREFIX}/graph/${encodeURIComponent(staticName)}?range=custom&from=2019-01-01T00:00:00.000Z&to=2020-03-14T00:00:00.000Z`,
       )
@@ -208,15 +219,15 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
   });
 
   it('admin restore ทั้งเดือนถูกปฏิเสธ (409) ขณะมีข้อมูลรายอุปกรณ์ค้างอยู่ — กันชน PK', async () => {
-    await request(app.getHttpServer())
+    await request(BASE_URL)
       .post(`${API_PREFIX}/backup/restores/${MONTH}`)
       .set('Authorization', bearerUser())
       .expect(409);
   });
 
   it('cleanup ไม่ลบข้อมูลที่ยังไม่หมดอายุ', async () => {
-    const res = await restored.cleanupExpired();
-    expect(res.removedWindows).toBe(0);
+    await cleanupRestored();
+    await expect(prisma.restoredWindow.count({ where: { deviceId } })).resolves.toBe(1);
     await expect(prisma.logDayArchive.count({ where: { deviceId } })).resolves.toBe(ROWS);
   });
 
@@ -226,14 +237,13 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
       data: { expiresAt: new Date(Date.now() - 1000) },
     });
 
-    const res = await restored.cleanupExpired();
+    await cleanupRestored();
 
-    expect(res).toEqual({ removedWindows: 1, removedRows: ROWS });
     await expect(prisma.logDayArchive.count({ where: { deviceId } })).resolves.toBe(0);
     await expect(prisma.restoredWindow.count({ where: { deviceId } })).resolves.toBe(0);
 
     // ขอใหม่ → restore ใหม่ ได้ข้อมูลครบอีกครั้ง
-    const again = await request(app.getHttpServer())
+    const again = await request(BASE_URL)
       .get(graphUrl())
       .set('Authorization', bearerUser())
       .expect(200);
@@ -242,7 +252,11 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
   });
 
   it('มีอีกกระบวนการกำลัง restore อยู่นานเกิน 10 วินาที → 202 + Retry-After (ไม่ restore ซ้ำ)', async () => {
-    await restored.cleanupExpired(new Date(Date.now() + 48 * 3600 * 1000));
+    await prisma.restoredWindow.updateMany({
+      where: { deviceId },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    await cleanupRestored();
     await prisma.restoredWindow.deleteMany({ where: { deviceId } });
     await prisma.logDayArchive.deleteMany({ where: { deviceId } });
     // แถว running ที่เพิ่งเริ่ม (ไม่ stale) = มี pod อื่นถืองานอยู่
@@ -256,7 +270,7 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
       },
     });
 
-    const res = await request(app.getHttpServer())
+    const res = await request(BASE_URL)
       .get(graphUrl())
       .set('Authorization', bearerUser())
       .expect(202);
@@ -267,7 +281,7 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
   }, 30_000);
 
   describe('ไฟล์ archive รุ่นเก่า (ก่อนมีคอลัมน์ device_id/probe_id และไม่มี meta.columns)', () => {
-    const LEGACY = '2020-04' as MonthString;
+    const LEGACY = '2020-04';
     const LEGACY_START = new Date('2020-04-01T00:00:00.000Z');
 
     afterAll(async () => {
@@ -290,10 +304,7 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
       ];
       const csv = [header, ...rows].join('\n') + '\n';
 
-      const body = new PassThrough();
-      const done = storage.uploadStream(archiveObjectKey(LEGACY), body, 'application/gzip');
-      body.end(gzipSync(Buffer.from(csv)));
-      await done;
+      await storage.putCsvGzip(archiveObjectKey(LEGACY), csv);
       await storage.putJson(metaObjectKey(LEGACY), { month: LEGACY, rowCount: rows.length });
       await prisma.archiveExport.create({
         data: {
@@ -305,7 +316,7 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
         },
       });
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(
           `${API_PREFIX}/graph/${encodeURIComponent(staticName)}?range=custom&from=2020-04-01T00:00:00.000Z&to=2020-04-30T00:00:00.000Z`,
         )
@@ -325,7 +336,7 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
   });
 
   describe('ข้อมูลมาช้าเข้าเดือนที่ archive และ drop ไปแล้ว (ผสานแทนการเขียนทับ)', () => {
-    const LATE = '2020-05' as MonthString;
+    const LATE = '2020-05';
     const LATE_START = new Date('2020-05-01T00:00:00.000Z');
     const row = (id: string, day: number) => ({
       id,
@@ -356,7 +367,7 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
       await prisma.logDays.createMany({
         data: Array.from({ length: 10 }, (_, i) => row(`late-old-${i}`, i + 1)),
       });
-      await exporter.exportMonth(LATE);
+      await exportMonth(LATE);
       await prisma.logDays.deleteMany({ where: { serial } }); // จำลอง drop chunk
 
       // อุปกรณ์ offline ส่งย้อนหลัง: แถวเก่าเข้ามาใหม่ (create_at = ตอนนี้)
@@ -368,9 +379,9 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
       });
 
       // ระบบมองว่าเดือนนี้ค้าง (มีแถวเขียนหลัง export) แม้ใน DB จะมีแค่ 2 < 10
-      await expect(exporter.findPendingMonths('log_days')).resolves.toContain(LATE);
+      await expect(pendingMonths()).resolves.toContain(LATE);
 
-      const meta = await exporter.exportMonth(LATE);
+      const meta = await exportMonth(LATE);
 
       expect(meta.rowCount).toBe(12);
       const rec = await prisma.archiveExport.findUniqueOrThrow({
@@ -383,11 +394,11 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
 
       // restore กลับมาต้องได้ครบ 12 (ทั้งของเก่าจากไฟล์เดิมและแถวมาช้า) ไม่ซ้ำ
       await prisma.logDays.deleteMany({ where: { serial } });
-      await restored.ensureRange(
-        deviceId,
-        new Date('2020-05-01T00:00:00.000Z'),
-        new Date('2020-05-31T00:00:00.000Z'),
-      );
+      await request(BASE_URL)
+        .get(`${API_PREFIX}/telemetry`)
+        .query({ deviceId, from: '2020-05-01T00:00:00.000Z', to: '2020-05-31T00:00:00.000Z' })
+        .set('Authorization', bearerUser())
+        .expect(200);
       await expect(prisma.logDayArchive.count({ where: { deviceId, probeId } })).resolves.toBe(12);
     });
 
@@ -399,12 +410,12 @@ describe('On-demand restore (e2e, real Postgres + object storage)', () => {
           createAt: new Date(Date.now() - 60_000),
         })),
       });
-      await expect(exporter.findPendingMonths('log_days')).resolves.not.toContain(LATE);
+      await expect(pendingMonths()).resolves.not.toContain(LATE);
     });
   });
 
   it('GET /health/archive ตอบ JSON สถานะ archive (200 ok หรือ 503 degraded) โดยไม่ต้องมี token', async () => {
-    const res = await request(app.getHttpServer()).get(`${API_PREFIX}/health/archive`);
+    const res = await request(BASE_URL).get(`${API_PREFIX}/health/archive`);
     expect([200, 503]).toContain(res.status);
     if (res.status === 200) {
       expect(res.body).toMatchObject({ status: 'ok', tables: expect.any(Array) });

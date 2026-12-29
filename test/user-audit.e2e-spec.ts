@@ -1,7 +1,5 @@
-import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { API_PREFIX, createTestApp, unwrap, waitFor } from './utils/create-test-app';
+import { API_PREFIX, unwrap, waitFor, BASE_URL, createDb, Db } from './utils/harness';
 import { bearerUser } from './utils/auth';
 import { buildDevices, cleanupByPrefix } from './fixtures/seed-data';
 
@@ -9,30 +7,27 @@ const PREFIX = 'E2E-UAUDIT-';
 const ACTOR_ID = 'e2e-user';
 
 describe('User audit (e2e)', () => {
-  let app: INestApplication;
-  let prisma: PrismaService;
+  let prisma: Db;
 
   beforeAll(async () => {
-    const ctx = await createTestApp();
-    app = ctx.app;
-    prisma = ctx.moduleRef.get(PrismaService);
+    prisma = createDb();
     await cleanupByPrefix(prisma, PREFIX);
   });
 
   afterAll(async () => {
     await cleanupByPrefix(prisma, PREFIX);
-    await app?.close();
+    await prisma?.$disconnect();
   });
 
   describe('GET /users/:actorId/audit', () => {
     it('ปฏิเสธเมื่อไม่แนบ bearer token', async () => {
-      const res = await request(app.getHttpServer()).get(`${API_PREFIX}/users/${ACTOR_ID}/audit`);
+      const res = await request(BASE_URL).get(`${API_PREFIX}/users/${ACTOR_ID}/audit`);
 
       expect(res.status).toBe(401);
     });
 
     it('ปฏิเสธ role ที่ไม่มีสิทธิ์', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/users/${ACTOR_ID}/audit`)
         .set('Authorization', bearerUser({ role: 'USER' }));
 
@@ -42,14 +37,14 @@ describe('User audit (e2e)', () => {
     it('รวม action ข้าม entity (device สร้าง + probe สร้าง) ของ actor เดียวกัน เรียงใหม่ไปเก่า', async () => {
       const dto = buildDevices(PREFIX)[0];
 
-      const deviceRes = await request(app.getHttpServer())
+      const deviceRes = await request(BASE_URL)
         .post(`${API_PREFIX}/devices`)
         .set('Authorization', bearerUser())
         .send(dto);
       expect(deviceRes.status).toBe(201);
       const device = unwrap(deviceRes.body);
 
-      const probeRes = await request(app.getHttpServer())
+      const probeRes = await request(BASE_URL)
         .post(`${API_PREFIX}/devices/${device.id}/probes`)
         .set('Authorization', bearerUser())
         .send({ name: 'P1' });
@@ -58,7 +53,7 @@ describe('User audit (e2e)', () => {
 
       let audits: { entityId: string; entityType: string; action: string; actorId: string }[] = [];
       await waitFor(async () => {
-        const auditRes = await request(app.getHttpServer())
+        const auditRes = await request(BASE_URL)
           .get(`${API_PREFIX}/users/${ACTOR_ID}/audit`)
           .set('Authorization', bearerUser());
         audits = unwrap(auditRes.body);

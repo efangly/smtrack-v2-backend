@@ -1,0 +1,3488 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`Golden responses (contract) SSE: ต้องมี token และรูปแบบ event บนสาย: sse no token /devices/stream 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "Unauthorized",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 401,
+}
+`;
+
+exports[`Golden responses (contract) SSE: ต้องมี token และรูปแบบ event บนสาย: sse no token /notifications/stream 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "Unauthorized",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 401,
+}
+`;
+
+exports[`Golden responses (contract) SSE: ต้องมี token และรูปแบบ event บนสาย: sse no token /stream 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "Unauthorized",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 401,
+}
+`;
+
+exports[`Golden responses (contract) SSE: ต้องมี token และรูปแบบ event บนสาย: sse no token /telemetry/stream 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "Unauthorized",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 401,
+}
+`;
+
+exports[`Golden responses (contract) SSE: ต้องมี token และรูปแบบ event บนสาย: sse telemetry frame 1`] = `
+{
+  "buffering": "no",
+  "contentType": "text/event-stream",
+  "data": {
+    "battery": 0,
+    "createAt": "<time>",
+    "deviceId": "gold-device-2",
+    "door1": false,
+    "door2": false,
+    "door3": false,
+    "extMemory": false,
+    "humidity": 0,
+    "humidityDisplay": 0,
+    "id": "<id29>",
+    "internet": false,
+    "plug": false,
+    "probe": "1",
+    "probeId": "<id30>",
+    "sendTime": "<time>",
+    "serial": "GOLD-BOX-2",
+    "temp": 3,
+    "tempDisplay": 0,
+    "tempInternal": 0,
+    "updateAt": "<time>",
+  },
+  "encoding": null,
+  "head": "event: telemetry
+id: 1",
+}
+`;
+
+exports[`Golden responses (contract) SSE: ต้องมี token และรูปแบบ event บนสาย: sse unknown channel 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "channel ไม่ถูกต้อง: nope (รองรับ: telemetry, notification, device)",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 400,
+}
+`;
+
+exports[`Golden responses (contract) adjust (ไม่มี token): adjust config 1`] = `
+{
+  "body": {
+    "data": {
+      "createAt": "<time>",
+      "deviceId": "gold-device-1",
+      "dhcp": false,
+      "dhcpEth": true,
+      "dns": null,
+      "dnsEth": null,
+      "email1": null,
+      "email2": null,
+      "email3": null,
+      "gateway": null,
+      "gatewayEth": null,
+      "hardReset": "0200",
+      "id": "<id2>",
+      "ip": "10.0.0.2",
+      "ipEth": null,
+      "mac": null,
+      "macEth": null,
+      "password": null,
+      "simSP": null,
+      "ssid": "adj",
+      "subnet": null,
+      "subnetEth": null,
+      "updateAt": "<time>",
+    },
+    "message": "Resource Updated Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) adjust (ไม่มี token): adjust device 1`] = `
+{
+  "body": {
+    "data": {
+      "createAt": "<time>",
+      "departmentId": "OPD",
+      "hardware": {
+        "createAt": "<time>",
+        "firmware": "1.0.0",
+        "id": "<id10>",
+        "installDate": "<time>",
+        "serial": "GOLD-BOX-1",
+        "token": null,
+        "updateAt": "<time>",
+      },
+      "id": "gold-device-1",
+      "location": null,
+      "name": "GOLD-Fridge-1",
+      "online": false,
+      "position": null,
+      "positionPic": null,
+      "remark": "r",
+      "seq": 1,
+      "serial": "GOLD-BOX-1",
+      "staticName": "GOLD-Fridge-1",
+      "status": true,
+      "tag": null,
+      "tenantId": "e2e-tenant",
+      "updateAt": "<time>",
+    },
+    "message": "Resource Updated Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) adjust (ไม่มี token): adjust probe 1`] = `
+{
+  "body": {
+    "data": {
+      "channel": "1",
+      "createAt": "<time>",
+      "deviceId": "gold-device-1",
+      "doorAlarmTime": null,
+      "doorQty": 1,
+      "doorSound": true,
+      "firstDay": "OFF",
+      "firstTime": "0000",
+      "humiAdj": 0,
+      "humiMax": 0,
+      "humiMin": 0,
+      "id": "<id1>",
+      "muteAlarmDuration": null,
+      "muteDoorAlarmDuration": null,
+      "name": "P1",
+      "notiDelay": 0,
+      "notiMobile": true,
+      "notiRepeat": 1,
+      "notiToNormal": true,
+      "position": null,
+      "secondDay": "OFF",
+      "secondTime": "0000",
+      "stampTime": "5",
+      "tempAdj": 0.5,
+      "tempMax": 9,
+      "tempMin": 2,
+      "thirdDay": "OFF",
+      "thirdTime": "0000",
+      "type": "SHT-31",
+      "updateAt": "<time>",
+    },
+    "message": "Resource Updated Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) adjust (ไม่มี token): adjust snapshot 1`] = `
+{
+  "body": {
+    "data": {
+      "config": {
+        "createAt": "<time>",
+        "deviceId": "gold-device-1",
+        "dhcp": false,
+        "dhcpEth": true,
+        "dns": null,
+        "dnsEth": null,
+        "email1": null,
+        "email2": null,
+        "email3": null,
+        "gateway": null,
+        "gatewayEth": null,
+        "hardReset": "0200",
+        "id": "<id2>",
+        "ip": "10.0.0.2",
+        "ipEth": null,
+        "mac": null,
+        "macEth": null,
+        "password": null,
+        "simSP": null,
+        "ssid": "gold",
+        "subnet": null,
+        "subnetEth": null,
+        "updateAt": "<time>",
+      },
+      "device": {
+        "createAt": "<time>",
+        "departmentId": "OPD",
+        "hardware": {
+          "createAt": "<time>",
+          "firmware": "1.0.0",
+          "id": "<id10>",
+          "installDate": "<time>",
+          "serial": "GOLD-BOX-1",
+          "token": null,
+          "updateAt": "<time>",
+        },
+        "id": "gold-device-1",
+        "location": null,
+        "name": "GOLD-Fridge-1",
+        "online": false,
+        "position": null,
+        "positionPic": null,
+        "remark": null,
+        "seq": 1,
+        "serial": "GOLD-BOX-1",
+        "staticName": "GOLD-Fridge-1",
+        "status": true,
+        "tag": null,
+        "tenantId": "e2e-tenant",
+        "updateAt": "<time>",
+      },
+      "probe": [
+        {
+          "channel": "1",
+          "createAt": "<time>",
+          "deviceId": "gold-device-1",
+          "doorAlarmTime": null,
+          "doorQty": 1,
+          "doorSound": true,
+          "firstDay": "OFF",
+          "firstTime": "0000",
+          "humiAdj": 0,
+          "humiMax": 0,
+          "humiMin": 0,
+          "id": "<id1>",
+          "muteAlarmDuration": null,
+          "muteDoorAlarmDuration": null,
+          "name": "P1",
+          "notiDelay": 0,
+          "notiMobile": true,
+          "notiRepeat": 1,
+          "notiToNormal": true,
+          "position": null,
+          "secondDay": "OFF",
+          "secondTime": "0000",
+          "stampTime": "5",
+          "tempAdj": 0,
+          "tempMax": 9,
+          "tempMin": 2,
+          "thirdDay": "OFF",
+          "thirdTime": "0000",
+          "type": "SHT-31",
+          "updateAt": "<time>",
+        },
+      ],
+    },
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) adjust (ไม่มี token): adjust unknown serial 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "Device NOPE not found",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 404,
+}
+`;
+
+exports[`Golden responses (contract) backup และ health: backup bad month 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "รูปแบบเดือนไม่ถูกต้อง: "202002" (ต้องเป็น YYYY-MM)",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 500,
+}
+`;
+
+exports[`Golden responses (contract) backup และ health: backup export 1`] = `
+{
+  "body": {
+    "data": {
+      "columns": [
+        "id",
+        "serial",
+        "temp",
+        "temp_display",
+        "humidity",
+        "humidity_display",
+        "send_time",
+        "plug",
+        "door1",
+        "door2",
+        "door3",
+        "internet",
+        "probe",
+        "battery",
+        "temp_internal",
+        "ext_memory",
+        "create_at",
+        "update_at",
+        "device_id",
+        "probe_id",
+      ],
+      "exportedAt": "<time>",
+      "month": "2020-02",
+      "rowCount": 1,
+      "sha256": "<sha256>",
+      "table": "log_days",
+    },
+    "message": "Resource Created Successfully",
+    "statusCode": 201,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 201,
+}
+`;
+
+exports[`Golden responses (contract) backup และ health: backup months 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "month": "2020-02",
+        "restored": false,
+        "sizeBytes": "<sizeBytes>",
+      },
+    ],
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) backup และ health: backup remove 1`] = `
+{
+  "body": {
+    "data": {
+      "month": "2020-02",
+      "removedRows": 1,
+    },
+    "message": "Resource Deleted Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) backup และ health: backup restore 1`] = `
+{
+  "body": {
+    "data": {
+      "month": "2020-02",
+      "objectKey": "log-days/2020/02/log-days-2020-02.csv.gz",
+      "rowCount": 1,
+    },
+    "message": "Resource Created Successfully",
+    "statusCode": 201,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 201,
+}
+`;
+
+exports[`Golden responses (contract) backup และ health: backup restore again 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "เดือน 2020-02 ถูก restore ไว้แล้ว (1 rows)",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 409,
+}
+`;
+
+exports[`Golden responses (contract) backup และ health: health 1`] = `
+{
+  "body": {
+    "details": {
+      "database": {
+        "status": "up",
+      },
+    },
+    "error": {},
+    "info": {
+      "database": {
+        "status": "up",
+      },
+    },
+    "status": "ok",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) device diagnostics และ user audit: config delete 1`] = `
+{
+  "body": {
+    "data": {
+      "createAt": "<time>",
+      "deviceId": "gold-device-1",
+      "dhcp": false,
+      "dhcpEth": true,
+      "dns": null,
+      "dnsEth": null,
+      "email1": null,
+      "email2": null,
+      "email3": null,
+      "gateway": null,
+      "gatewayEth": null,
+      "hardReset": "0200",
+      "id": "<id2>",
+      "ip": "10.0.0.2",
+      "ipEth": null,
+      "mac": null,
+      "macEth": null,
+      "password": null,
+      "simSP": null,
+      "ssid": "adj",
+      "subnet": null,
+      "subnetEth": null,
+      "updateAt": "<time>",
+    },
+    "message": "Resource Deleted Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) device diagnostics และ user audit: diag events 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "code": "E1",
+        "context": null,
+        "count": 1,
+        "createAt": "<time>",
+        "firmware": null,
+        "id": "gold-event",
+        "message": null,
+        "occurredAt": "<time>",
+        "serial": "GOLD-BOX-1",
+        "severity": "error",
+      },
+    ],
+    "message": "Request Successfully",
+    "meta": {
+      "limit": 20,
+      "page": 1,
+      "total": 1,
+      "totalPages": 1,
+    },
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) device diagnostics และ user audit: diag health 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "battery": null,
+        "createAt": "<time>",
+        "firmware": null,
+        "freeHeap": null,
+        "reportedAt": "<time>",
+        "rssi": -60,
+        "serial": "GOLD-BOX-1",
+        "uptime": null,
+      },
+    ],
+    "message": "Request Successfully",
+    "meta": {
+      "limit": 20,
+      "page": 1,
+      "total": 1,
+      "totalPages": 1,
+    },
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) device diagnostics และ user audit: diag health without serial 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": [
+      "serial should not be empty",
+      "serial must be a string",
+    ],
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 400,
+}
+`;
+
+exports[`Golden responses (contract) device diagnostics และ user audit: probe delete 1`] = `
+{
+  "body": {
+    "data": {
+      "channel": "1",
+      "createAt": "<time>",
+      "deviceId": "gold-device-2",
+      "doorAlarmTime": null,
+      "doorQty": 1,
+      "doorSound": true,
+      "firstDay": "OFF",
+      "firstTime": "0000",
+      "humiAdj": 0,
+      "humiMax": 0,
+      "humiMin": 0,
+      "id": "<id9>",
+      "muteAlarmDuration": null,
+      "muteDoorAlarmDuration": null,
+      "name": "P1",
+      "notiDelay": 0,
+      "notiMobile": true,
+      "notiRepeat": 1,
+      "notiToNormal": true,
+      "position": null,
+      "secondDay": "OFF",
+      "secondTime": "0000",
+      "stampTime": "5",
+      "tempAdj": 0,
+      "tempMax": 0,
+      "tempMin": 0,
+      "thirdDay": "OFF",
+      "thirdTime": "0000",
+      "type": "SHT-31",
+      "updateAt": "<time>",
+    },
+    "message": "Resource Deleted Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) device diagnostics และ user audit: user audit 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "action": "updated",
+        "actorId": "e2e-user",
+        "actorName": "E2E User",
+        "actorRole": "SUPER",
+        "createAt": "<time>",
+        "entityId": "<id21>",
+        "entityType": "warranty",
+        "id": "<id24>",
+        "snapshot": {
+          "createAt": "<time>",
+          "customerAddress": null,
+          "customerName": null,
+          "devName": "box",
+          "expire": "<time>",
+          "id": "<id21>",
+          "installDate": null,
+          "invoice": null,
+          "model": null,
+          "note": "n",
+          "product": null,
+          "saleDepartment": null,
+          "serial": "GOLD-BOX-1",
+          "status": true,
+          "updateAt": "<time>",
+        },
+      },
+      {
+        "action": "created",
+        "actorId": "e2e-user",
+        "actorName": "E2E User",
+        "actorRole": "SUPER",
+        "createAt": "<time>",
+        "entityId": "<id21>",
+        "entityType": "warranty",
+        "id": "<id25>",
+        "snapshot": {
+          "createAt": "<time>",
+          "customerAddress": null,
+          "customerName": null,
+          "devName": "box",
+          "expire": "<time>",
+          "id": "<id21>",
+          "installDate": null,
+          "invoice": null,
+          "model": null,
+          "note": null,
+          "product": null,
+          "saleDepartment": null,
+          "serial": "GOLD-BOX-1",
+          "status": true,
+          "updateAt": "<time>",
+        },
+      },
+      {
+        "action": "deleted",
+        "actorId": "e2e-user",
+        "actorName": "E2E User",
+        "actorRole": "SUPER",
+        "createAt": "<time>",
+        "entityId": "<id20>",
+        "entityType": "repair",
+        "id": "<id26>",
+        "snapshot": {
+          "address": null,
+          "createAt": "<time>",
+          "detail": "broken",
+          "devName": "box",
+          "id": "<id20>",
+          "info": null,
+          "info1": null,
+          "info2": null,
+          "phone": null,
+          "remark": "ok",
+          "seq": 1,
+          "serial": "GOLD-BOX-1",
+          "status": null,
+          "updateAt": "<time>",
+          "ward": null,
+          "warrantyStatus": null,
+        },
+      },
+      {
+        "action": "updated",
+        "actorId": "e2e-user",
+        "actorName": "E2E User",
+        "actorRole": "SUPER",
+        "createAt": "<time>",
+        "entityId": "<id20>",
+        "entityType": "repair",
+        "id": "<id27>",
+        "snapshot": {
+          "address": null,
+          "createAt": "<time>",
+          "detail": "broken",
+          "devName": "box",
+          "id": "<id20>",
+          "info": null,
+          "info1": null,
+          "info2": null,
+          "phone": null,
+          "remark": "ok",
+          "seq": 1,
+          "serial": "GOLD-BOX-1",
+          "status": null,
+          "updateAt": "<time>",
+          "ward": null,
+          "warrantyStatus": null,
+        },
+      },
+      {
+        "action": "created",
+        "actorId": "e2e-user",
+        "actorName": "E2E User",
+        "actorRole": "SUPER",
+        "createAt": "<time>",
+        "entityId": "<id20>",
+        "entityType": "repair",
+        "id": "<id28>",
+        "snapshot": {
+          "address": null,
+          "createAt": "<time>",
+          "detail": "broken",
+          "devName": "box",
+          "id": "<id20>",
+          "info": null,
+          "info1": null,
+          "info2": null,
+          "phone": null,
+          "remark": null,
+          "seq": 1,
+          "serial": "GOLD-BOX-1",
+          "status": null,
+          "updateAt": "<time>",
+          "ward": null,
+          "warrantyStatus": null,
+        },
+      },
+    ],
+    "message": "Request Successfully",
+    "meta": {
+      "limit": 5,
+      "page": 1,
+      "total": 17,
+      "totalPages": 4,
+    },
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) device: device assignments 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "createAt": "<time>",
+        "deviceId": "gold-device-1",
+        "endedAt": null,
+        "id": "<id18>",
+        "reason": "broken",
+        "serial": "GOLD-BOX-3",
+        "startedAt": "<time>",
+        "updateAt": "<time>",
+      },
+      {
+        "createAt": "<time>",
+        "deviceId": "gold-device-1",
+        "endedAt": "<time>",
+        "id": "gold-assign-1",
+        "reason": null,
+        "serial": "GOLD-BOX-1",
+        "startedAt": "<time>",
+        "updateAt": "<time>",
+      },
+    ],
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) device: device audit 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "action": "swapped",
+        "actorId": "e2e-user",
+        "actorName": "E2E User",
+        "actorRole": "SUPER",
+        "createAt": "<time>",
+        "deviceId": "gold-device-1",
+        "diff": null,
+        "id": "<id19>",
+        "staticName": "GOLD-Fridge-1",
+      },
+    ],
+    "message": "Request Successfully",
+    "meta": {
+      "limit": 20,
+      "page": 1,
+      "total": 1,
+      "totalPages": 1,
+    },
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) device: device by name 1`] = `
+{
+  "body": {
+    "data": {
+      "createAt": "<time>",
+      "departmentId": "OPD",
+      "hardware": {
+        "createAt": "<time>",
+        "firmware": "1.0.0",
+        "id": "<id10>",
+        "installDate": "<time>",
+        "serial": "GOLD-BOX-1",
+        "token": null,
+        "updateAt": "<time>",
+      },
+      "id": "gold-device-1",
+      "location": null,
+      "name": "GOLD-Fridge-1",
+      "online": false,
+      "position": null,
+      "positionPic": null,
+      "remark": "r",
+      "seq": 1,
+      "serial": "GOLD-BOX-1",
+      "staticName": "GOLD-Fridge-1",
+      "status": true,
+      "tag": null,
+      "tenantId": "e2e-tenant",
+      "updateAt": "<time>",
+    },
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) device: device by serial 1`] = `
+{
+  "body": {
+    "data": {
+      "createAt": "<time>",
+      "departmentId": "OPD",
+      "hardware": {
+        "createAt": "<time>",
+        "firmware": "1.0.0",
+        "id": "<id10>",
+        "installDate": "<time>",
+        "serial": "GOLD-BOX-1",
+        "token": null,
+        "updateAt": "<time>",
+      },
+      "id": "gold-device-1",
+      "location": null,
+      "name": "GOLD-Fridge-1",
+      "online": false,
+      "position": null,
+      "positionPic": null,
+      "remark": "r",
+      "seq": 1,
+      "serial": "GOLD-BOX-1",
+      "staticName": "GOLD-Fridge-1",
+      "status": true,
+      "tag": null,
+      "tenantId": "e2e-tenant",
+      "updateAt": "<time>",
+    },
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) device: device create 1`] = `
+{
+  "body": {
+    "data": {
+      "createAt": "<time>",
+      "departmentId": "OPD",
+      "hardware": {
+        "createAt": "<time>",
+        "firmware": "1.0.0",
+        "id": "<id12>",
+        "installDate": "<time>",
+        "serial": "GOLD-BOX-9",
+        "token": null,
+        "updateAt": "<time>",
+      },
+      "id": "<id11>",
+      "location": null,
+      "name": null,
+      "online": false,
+      "position": null,
+      "positionPic": null,
+      "remark": null,
+      "seq": 9,
+      "serial": "GOLD-BOX-9",
+      "staticName": "GOLD-Fridge-9",
+      "status": true,
+      "tag": null,
+      "tenantId": "e2e-tenant",
+      "updateAt": "<time>",
+    },
+    "message": "Resource Created Successfully",
+    "statusCode": 201,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 201,
+}
+`;
+
+exports[`Golden responses (contract) device: device create invalid 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": [
+      "serial should not be empty",
+      "serial must be a string",
+      "tenantId should not be empty",
+      "tenantId must be a string",
+      "departmentId should not be empty",
+      "departmentId must be a string",
+      "staticName should not be empty",
+      "staticName must be a string",
+      "status must be a boolean value",
+      "seq must be an integer number",
+      "firmware should not be empty",
+      "firmware must be a string",
+    ],
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 400,
+}
+`;
+
+exports[`Golden responses (contract) device: device create with picture 1`] = `
+{
+  "body": {
+    "data": {
+      "createAt": "<time>",
+      "departmentId": "ICU",
+      "hardware": {
+        "createAt": "<time>",
+        "firmware": "1.0.0",
+        "id": "<id15>",
+        "installDate": "<time>",
+        "serial": "GOLD-BOX-8",
+        "token": null,
+        "updateAt": "<time>",
+      },
+      "id": "<id13>",
+      "location": null,
+      "name": null,
+      "online": false,
+      "position": null,
+      "positionPic": "devices/<id14>.png",
+      "remark": null,
+      "seq": 8,
+      "serial": "GOLD-BOX-8",
+      "staticName": "GOLD-Fridge-8",
+      "status": true,
+      "tag": null,
+      "tenantId": "e2e-tenant",
+      "updateAt": "<time>",
+    },
+    "message": "Resource Created Successfully",
+    "statusCode": 201,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 201,
+}
+`;
+
+exports[`Golden responses (contract) device: device list 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "createAt": "<time>",
+        "departmentId": "OPD",
+        "hardware": {
+          "createAt": "<time>",
+          "firmware": "1.0.0",
+          "id": "<id10>",
+          "installDate": "<time>",
+          "serial": "GOLD-BOX-1",
+          "token": null,
+          "updateAt": "<time>",
+        },
+        "id": "gold-device-1",
+        "location": null,
+        "name": "GOLD-Fridge-1",
+        "online": false,
+        "position": null,
+        "positionPic": null,
+        "remark": "r",
+        "seq": 1,
+        "serial": "GOLD-BOX-1",
+        "staticName": "GOLD-Fridge-1",
+        "status": true,
+        "tag": null,
+        "tenantId": "e2e-tenant",
+        "updateAt": "<time>",
+      },
+      {
+        "createAt": "<time>",
+        "departmentId": "ICU",
+        "hardware": {
+          "createAt": "<time>",
+          "firmware": "1.0.0",
+          "id": "<id16>",
+          "installDate": "<time>",
+          "serial": "GOLD-BOX-2",
+          "token": null,
+          "updateAt": "<time>",
+        },
+        "id": "gold-device-2",
+        "location": null,
+        "name": "GOLD-Fridge-2",
+        "online": false,
+        "position": null,
+        "positionPic": null,
+        "remark": null,
+        "seq": 2,
+        "serial": "GOLD-BOX-2",
+        "staticName": "GOLD-Fridge-2",
+        "status": true,
+        "tag": null,
+        "tenantId": "e2e-tenant",
+        "updateAt": "<time>",
+      },
+      {
+        "createAt": "<time>",
+        "departmentId": "ICU",
+        "hardware": {
+          "createAt": "<time>",
+          "firmware": "1.0.0",
+          "id": "<id15>",
+          "installDate": "<time>",
+          "serial": "GOLD-BOX-8",
+          "token": null,
+          "updateAt": "<time>",
+        },
+        "id": "<id13>",
+        "location": null,
+        "name": null,
+        "online": false,
+        "position": null,
+        "positionPic": "devices/<id14>.png",
+        "remark": null,
+        "seq": 8,
+        "serial": "GOLD-BOX-8",
+        "staticName": "GOLD-Fridge-8",
+        "status": true,
+        "tag": null,
+        "tenantId": "e2e-tenant",
+        "updateAt": "<time>",
+      },
+      {
+        "createAt": "<time>",
+        "departmentId": "OPD",
+        "hardware": {
+          "createAt": "<time>",
+          "firmware": "1.0.0",
+          "id": "<id12>",
+          "installDate": "<time>",
+          "serial": "GOLD-BOX-9",
+          "token": null,
+          "updateAt": "<time>",
+        },
+        "id": "<id11>",
+        "location": null,
+        "name": null,
+        "online": false,
+        "position": null,
+        "positionPic": null,
+        "remark": null,
+        "seq": 9,
+        "serial": "GOLD-BOX-9",
+        "staticName": "GOLD-Fridge-9",
+        "status": true,
+        "tag": null,
+        "tenantId": "e2e-tenant",
+        "updateAt": "<time>",
+      },
+    ],
+    "message": "Request Successfully",
+    "meta": {
+      "limit": 10,
+      "page": 1,
+      "total": 4,
+      "totalPages": 1,
+    },
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) device: device list filtered 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "createAt": "<time>",
+        "departmentId": "ICU",
+        "hardware": {
+          "createAt": "<time>",
+          "firmware": "1.0.0",
+          "id": "<id16>",
+          "installDate": "<time>",
+          "serial": "GOLD-BOX-2",
+          "token": null,
+          "updateAt": "<time>",
+        },
+        "id": "gold-device-2",
+        "location": null,
+        "name": "GOLD-Fridge-2",
+        "online": false,
+        "position": null,
+        "positionPic": null,
+        "remark": null,
+        "seq": 2,
+        "serial": "GOLD-BOX-2",
+        "staticName": "GOLD-Fridge-2",
+        "status": true,
+        "tag": null,
+        "tenantId": "e2e-tenant",
+        "updateAt": "<time>",
+      },
+      {
+        "createAt": "<time>",
+        "departmentId": "ICU",
+        "hardware": {
+          "createAt": "<time>",
+          "firmware": "1.0.0",
+          "id": "<id15>",
+          "installDate": "<time>",
+          "serial": "GOLD-BOX-8",
+          "token": null,
+          "updateAt": "<time>",
+        },
+        "id": "<id13>",
+        "location": null,
+        "name": null,
+        "online": false,
+        "position": null,
+        "positionPic": "devices/<id14>.png",
+        "remark": null,
+        "seq": 8,
+        "serial": "GOLD-BOX-8",
+        "staticName": "GOLD-Fridge-8",
+        "status": true,
+        "tag": null,
+        "tenantId": "e2e-tenant",
+        "updateAt": "<time>",
+      },
+    ],
+    "message": "Request Successfully",
+    "meta": {
+      "limit": 20,
+      "page": 1,
+      "total": 2,
+      "totalPages": 1,
+    },
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) device: device list scoped user 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "createAt": "<time>",
+        "departmentId": "OPD",
+        "hardware": {
+          "createAt": "<time>",
+          "firmware": "1.0.0",
+          "id": "<id10>",
+          "installDate": "<time>",
+          "serial": "GOLD-BOX-1",
+          "token": null,
+          "updateAt": "<time>",
+        },
+        "id": "gold-device-1",
+        "location": null,
+        "name": "GOLD-Fridge-1",
+        "online": false,
+        "position": null,
+        "positionPic": null,
+        "remark": "r",
+        "seq": 1,
+        "serial": "GOLD-BOX-1",
+        "staticName": "GOLD-Fridge-1",
+        "status": true,
+        "tag": null,
+        "tenantId": "e2e-tenant",
+        "updateAt": "<time>",
+      },
+      {
+        "createAt": "<time>",
+        "departmentId": "OPD",
+        "hardware": {
+          "createAt": "<time>",
+          "firmware": "1.0.0",
+          "id": "<id12>",
+          "installDate": "<time>",
+          "serial": "GOLD-BOX-9",
+          "token": null,
+          "updateAt": "<time>",
+        },
+        "id": "<id11>",
+        "location": null,
+        "name": null,
+        "online": false,
+        "position": null,
+        "positionPic": null,
+        "remark": null,
+        "seq": 9,
+        "serial": "GOLD-BOX-9",
+        "staticName": "GOLD-Fridge-9",
+        "status": true,
+        "tag": null,
+        "tenantId": "e2e-tenant",
+        "updateAt": "<time>",
+      },
+    ],
+    "message": "Request Successfully",
+    "meta": {
+      "limit": 20,
+      "page": 1,
+      "total": 2,
+      "totalPages": 1,
+    },
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) device: device missing 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "Device NOPE not found",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 404,
+}
+`;
+
+exports[`Golden responses (contract) device: device swap 1`] = `
+{
+  "body": {
+    "data": {
+      "assignment": {
+        "createAt": "<time>",
+        "deviceId": "gold-device-1",
+        "endedAt": null,
+        "id": "<id18>",
+        "reason": "broken",
+        "serial": "GOLD-BOX-3",
+        "startedAt": "<time>",
+        "updateAt": "<time>",
+      },
+      "device": {
+        "createAt": "<time>",
+        "departmentId": "OPD",
+        "hardware": {
+          "createAt": "<time>",
+          "firmware": "1.0.0",
+          "id": "<id17>",
+          "installDate": "<time>",
+          "serial": "GOLD-BOX-3",
+          "token": null,
+          "updateAt": "<time>",
+        },
+        "id": "gold-device-1",
+        "location": null,
+        "name": "GOLD-Fridge-1",
+        "online": false,
+        "position": null,
+        "positionPic": null,
+        "remark": "r",
+        "seq": 1,
+        "serial": "GOLD-BOX-3",
+        "staticName": "GOLD-Fridge-1",
+        "status": true,
+        "tag": null,
+        "tenantId": "e2e-tenant",
+        "updateAt": "<time>",
+      },
+      "previousSerial": "GOLD-BOX-1",
+    },
+    "message": "Resource Created Successfully",
+    "statusCode": 201,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 201,
+}
+`;
+
+exports[`Golden responses (contract) device: device update 1`] = `
+{
+  "body": {
+    "data": {
+      "createAt": "<time>",
+      "departmentId": "OPD",
+      "hardware": {
+        "createAt": "<time>",
+        "firmware": "1.0.0",
+        "id": "<id12>",
+        "installDate": "<time>",
+        "serial": "GOLD-BOX-9",
+        "token": null,
+        "updateAt": "<time>",
+      },
+      "id": "<id11>",
+      "location": null,
+      "name": "renamed",
+      "online": false,
+      "position": null,
+      "positionPic": null,
+      "remark": null,
+      "seq": 9,
+      "serial": "GOLD-BOX-9",
+      "staticName": "GOLD-Fridge-9",
+      "status": true,
+      "tag": null,
+      "tenantId": "e2e-tenant",
+      "updateAt": "<time>",
+    },
+    "message": "Resource Updated Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) firmware: firmware create 1`] = `
+{
+  "body": {
+    "data": {
+      "checksum": "9a3a45d01531a20e89ac6ae10b0b0beb0492acd7216a368aa062d1a5fecaf9cd",
+      "createAt": "<time>",
+      "description": null,
+      "fileKey": "firmware/<id23>.bin",
+      "fileName": "app.bin",
+      "fileSize": 6,
+      "id": "<id22>",
+      "name": "gold",
+      "updateAt": "<time>",
+      "version": "gold-1",
+    },
+    "message": "Resource Created Successfully",
+    "statusCode": 201,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 201,
+}
+`;
+
+exports[`Golden responses (contract) firmware: firmware delete 1`] = `
+{
+  "body": {
+    "data": {
+      "checksum": "9a3a45d01531a20e89ac6ae10b0b0beb0492acd7216a368aa062d1a5fecaf9cd",
+      "createAt": "<time>",
+      "description": null,
+      "fileKey": "firmware/<id23>.bin",
+      "fileName": "app.bin",
+      "fileSize": 6,
+      "id": "<id22>",
+      "name": "renamed",
+      "updateAt": "<time>",
+      "version": "gold-1",
+    },
+    "message": "Resource Deleted Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) firmware: firmware download 1`] = `
+{
+  "body": "binary",
+  "headers": {
+    "content-disposition": "attachment; filename="app.bin"",
+    "content-type": "application/octet-stream",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) firmware: firmware duplicate 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "The value for field 'undefined' already exists",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 409,
+}
+`;
+
+exports[`Golden responses (contract) firmware: firmware latest 1`] = `
+{
+  "body": {
+    "data": {
+      "checksum": "9a3a45d01531a20e89ac6ae10b0b0beb0492acd7216a368aa062d1a5fecaf9cd",
+      "createAt": "<time>",
+      "description": null,
+      "fileKey": "firmware/<id23>.bin",
+      "fileName": "app.bin",
+      "fileSize": 6,
+      "id": "<id22>",
+      "name": "gold",
+      "updateAt": "<time>",
+      "version": "gold-1",
+    },
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) firmware: firmware latest empty 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "No firmware available",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 404,
+}
+`;
+
+exports[`Golden responses (contract) firmware: firmware list 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "checksum": "9a3a45d01531a20e89ac6ae10b0b0beb0492acd7216a368aa062d1a5fecaf9cd",
+        "createAt": "<time>",
+        "description": null,
+        "fileKey": "firmware/<id23>.bin",
+        "fileName": "app.bin",
+        "fileSize": 6,
+        "id": "<id22>",
+        "name": "gold",
+        "updateAt": "<time>",
+        "version": "gold-1",
+      },
+    ],
+    "message": "Request Successfully",
+    "meta": {
+      "limit": 20,
+      "page": 1,
+      "total": 1,
+      "totalPages": 1,
+    },
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) firmware: firmware no file 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "File is required",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 400,
+}
+`;
+
+exports[`Golden responses (contract) firmware: firmware one 1`] = `
+{
+  "body": {
+    "data": {
+      "checksum": "9a3a45d01531a20e89ac6ae10b0b0beb0492acd7216a368aa062d1a5fecaf9cd",
+      "createAt": "<time>",
+      "description": null,
+      "fileKey": "firmware/<id23>.bin",
+      "fileName": "app.bin",
+      "fileSize": 6,
+      "id": "<id22>",
+      "name": "gold",
+      "updateAt": "<time>",
+      "version": "gold-1",
+    },
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) firmware: firmware update 1`] = `
+{
+  "body": {
+    "data": {
+      "checksum": "9a3a45d01531a20e89ac6ae10b0b0beb0492acd7216a368aa062d1a5fecaf9cd",
+      "createAt": "<time>",
+      "description": null,
+      "fileKey": "firmware/<id23>.bin",
+      "fileName": "app.bin",
+      "fileSize": 6,
+      "id": "<id22>",
+      "name": "renamed",
+      "updateAt": "<time>",
+      "version": "gold-1",
+    },
+    "message": "Resource Updated Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) notification: mobile department 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "createAt": "<time>",
+        "departmentId": "OPD",
+        "id": "gold-device-1",
+        "location": null,
+        "name": "GOLD-Fridge-1",
+        "notificationCount": 1,
+        "online": false,
+        "position": null,
+        "positionPic": null,
+        "probe": [
+          {
+            "channel": "1",
+            "createAt": "<time>",
+            "deviceId": "gold-device-1",
+            "doorAlarmTime": null,
+            "doorQty": 1,
+            "doorSound": true,
+            "firstDay": "OFF",
+            "firstTime": "0000",
+            "humiAdj": 0,
+            "humiMax": 0,
+            "humiMin": 0,
+            "id": "<id1>",
+            "log": [],
+            "muteAlarmDuration": null,
+            "muteDoorAlarmDuration": null,
+            "name": "P1",
+            "notiDelay": 0,
+            "notiMobile": true,
+            "notiRepeat": 1,
+            "notiToNormal": true,
+            "position": null,
+            "secondDay": "OFF",
+            "secondTime": "0000",
+            "stampTime": "5",
+            "tempAdj": 0,
+            "tempMax": 9,
+            "tempMin": 2,
+            "thirdDay": "OFF",
+            "thirdTime": "0000",
+            "type": "SHT-31",
+            "updateAt": "<time>",
+          },
+        ],
+        "remark": null,
+        "seq": 1,
+        "serial": "GOLD-BOX-1",
+        "staticName": "GOLD-Fridge-1",
+        "status": true,
+        "tag": null,
+        "tenantId": "e2e-tenant",
+        "updateAt": "<time>",
+      },
+    ],
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) notification: mobile graph 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "channel": "1",
+        "humiMax": 0,
+        "humiMin": 0,
+        "name": "P1",
+        "points": [
+          {
+            "humidityDisplay": 0,
+            "sendTime": "<time>",
+            "tempDisplay": 0,
+          },
+        ],
+        "probeId": "<id9>",
+        "tempMax": 0,
+        "tempMin": 0,
+      },
+    ],
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) notification: mobile home 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "category": "TEMP",
+        "createAt": "<time>",
+        "deliveredFcm": true,
+        "deliveredSse": true,
+        "detail": "temp high",
+        "deviceId": "gold-device-1",
+        "deviceName": "GOLD-Fridge-1",
+        "id": "<id8>",
+        "isRead": false,
+        "message": "PROBE1/TEMP/OVER",
+        "probe": "1",
+        "probeId": "<id1>",
+        "readAt": null,
+        "serial": "GOLD-BOX-1",
+        "severity": "critical",
+        "sourceId": null,
+        "status": false,
+        "updateAt": "<time>",
+      },
+    ],
+    "message": "Request Successfully",
+    "meta": {
+      "limit": 20,
+      "page": 1,
+      "total": 1,
+      "totalPages": 1,
+    },
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) notification: notification by serial 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "category": "TEMP",
+        "createAt": "<time>",
+        "deliveredFcm": true,
+        "deliveredSse": true,
+        "detail": "temp high",
+        "deviceId": "gold-device-1",
+        "id": "<id8>",
+        "isRead": false,
+        "message": "PROBE1/TEMP/OVER",
+        "probe": "1",
+        "probeId": "<id1>",
+        "readAt": null,
+        "serial": "GOLD-BOX-1",
+        "severity": "critical",
+        "sourceId": null,
+        "status": false,
+        "updateAt": "<time>",
+      },
+    ],
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) notification: notification create 1`] = `
+{
+  "body": {
+    "data": {
+      "category": "TEMP",
+      "createAt": "<time>",
+      "deliveredFcm": true,
+      "deliveredSse": true,
+      "detail": "temp high",
+      "deviceId": "gold-device-1",
+      "id": "<id8>",
+      "isRead": false,
+      "message": "PROBE1/TEMP/OVER",
+      "probe": "1",
+      "probeId": "<id1>",
+      "readAt": null,
+      "serial": "GOLD-BOX-1",
+      "severity": "critical",
+      "sourceId": null,
+      "status": false,
+      "updateAt": "<time>",
+    },
+    "message": "Resource Created Successfully",
+    "statusCode": 201,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 201,
+}
+`;
+
+exports[`Golden responses (contract) notification: notification dashboard 1`] = `
+{
+  "body": {
+    "data": {
+      "door": 0,
+      "internet": 0,
+      "plug": 0,
+      "sdcard": 0,
+      "temp": 1,
+    },
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) notification: notification delete 1`] = `
+{
+  "body": {
+    "data": {
+      "category": "TEMP",
+      "createAt": "<time>",
+      "deliveredFcm": true,
+      "deliveredSse": true,
+      "detail": "edit",
+      "deviceId": "gold-device-1",
+      "id": "<id8>",
+      "isRead": true,
+      "message": "PROBE1/TEMP/OVER",
+      "probe": "1",
+      "probeId": "<id1>",
+      "readAt": "<time>",
+      "serial": "GOLD-BOX-1",
+      "severity": "critical",
+      "sourceId": null,
+      "status": false,
+      "updateAt": "<time>",
+    },
+    "message": "Resource Deleted Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) notification: notification delete again 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "The requested resource was not found",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 404,
+}
+`;
+
+exports[`Golden responses (contract) notification: notification fcm message 1`] = `
+[
+  {
+    "data": {
+      "data": {
+        "notificationId": "<id8>",
+        "probe": "1",
+        "probeId": "<id1>",
+        "serial": "GOLD-BOX-1",
+      },
+      "departmentId": "OPD",
+      "deviceName": "GOLD-Fridge-1",
+      "notification": {
+        "body": "temp high",
+        "title": "PROBE1/TEMP/OVER",
+      },
+      "serial": "GOLD-BOX-1",
+      "tenantId": "e2e-tenant",
+    },
+    "pattern": "fcm-push",
+  },
+]
+`;
+
+exports[`Golden responses (contract) notification: notification invalid 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": [
+      "message should not be empty",
+      "message must be a string",
+    ],
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 400,
+}
+`;
+
+exports[`Golden responses (contract) notification: notification list 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "category": "TEMP",
+        "createAt": "<time>",
+        "deliveredFcm": true,
+        "deliveredSse": true,
+        "detail": "temp high",
+        "deviceId": "gold-device-1",
+        "deviceName": "GOLD-Fridge-1",
+        "id": "<id8>",
+        "isRead": false,
+        "message": "PROBE1/TEMP/OVER",
+        "probe": "1",
+        "probeId": "<id1>",
+        "readAt": null,
+        "serial": "GOLD-BOX-1",
+        "severity": "critical",
+        "sourceId": null,
+        "status": false,
+        "updateAt": "<time>",
+      },
+    ],
+    "message": "Request Successfully",
+    "meta": {
+      "limit": 20,
+      "page": 1,
+      "total": 1,
+      "totalPages": 1,
+    },
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) notification: notification mqtt message 1`] = `
+[
+  {
+    "payload": {
+      "category": "TEMP",
+      "createAt": "<time>",
+      "deliveredFcm": false,
+      "deliveredSse": false,
+      "detail": "temp high",
+      "deviceId": "gold-device-1",
+      "id": "<id8>",
+      "isRead": false,
+      "message": "PROBE1/TEMP/OVER",
+      "probe": "1",
+      "probeId": "<id1>",
+      "readAt": null,
+      "serial": "GOLD-BOX-1",
+      "severity": "critical",
+      "sourceId": null,
+      "status": false,
+      "updateAt": "<time>",
+    },
+    "topic": "notification/gold-device-1",
+  },
+]
+`;
+
+exports[`Golden responses (contract) notification: notification read 1`] = `
+{
+  "body": {
+    "data": {
+      "category": "TEMP",
+      "createAt": "<time>",
+      "deliveredFcm": true,
+      "deliveredSse": true,
+      "detail": "temp high",
+      "deviceId": "gold-device-1",
+      "id": "<id8>",
+      "isRead": true,
+      "message": "PROBE1/TEMP/OVER",
+      "probe": "1",
+      "probeId": "<id1>",
+      "readAt": "<time>",
+      "serial": "GOLD-BOX-1",
+      "severity": "critical",
+      "sourceId": null,
+      "status": false,
+      "updateAt": "<time>",
+    },
+    "message": "Resource Updated Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) notification: notification read all 1`] = `
+{
+  "body": {
+    "data": {
+      "count": 0,
+    },
+    "message": "Resource Created Successfully",
+    "statusCode": 201,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 201,
+}
+`;
+
+exports[`Golden responses (contract) notification: notification unread 1`] = `
+{
+  "body": {
+    "data": {
+      "count": 1,
+    },
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) notification: notification update 1`] = `
+{
+  "body": {
+    "data": {
+      "category": "TEMP",
+      "createAt": "<time>",
+      "deliveredFcm": true,
+      "deliveredSse": true,
+      "detail": "edit",
+      "deviceId": "gold-device-1",
+      "id": "<id8>",
+      "isRead": true,
+      "message": "PROBE1/TEMP/OVER",
+      "probe": "1",
+      "probeId": "<id1>",
+      "readAt": "<time>",
+      "serial": "GOLD-BOX-1",
+      "severity": "critical",
+      "sourceId": null,
+      "status": false,
+      "updateAt": "<time>",
+    },
+    "message": "Resource Updated Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) probe และ config: config create 1`] = `
+{
+  "body": {
+    "data": {
+      "createAt": "<time>",
+      "deviceId": "gold-device-1",
+      "dhcp": false,
+      "dhcpEth": true,
+      "dns": null,
+      "dnsEth": null,
+      "email1": null,
+      "email2": null,
+      "email3": null,
+      "gateway": null,
+      "gatewayEth": null,
+      "hardReset": "0200",
+      "id": "<id2>",
+      "ip": "10.0.0.1",
+      "ipEth": null,
+      "mac": null,
+      "macEth": null,
+      "password": null,
+      "simSP": null,
+      "ssid": "gold",
+      "subnet": null,
+      "subnetEth": null,
+      "updateAt": "<time>",
+    },
+    "message": "Resource Created Successfully",
+    "statusCode": 201,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 201,
+}
+`;
+
+exports[`Golden responses (contract) probe และ config: config get 1`] = `
+{
+  "body": {
+    "data": {
+      "createAt": "<time>",
+      "deviceId": "gold-device-1",
+      "dhcp": false,
+      "dhcpEth": true,
+      "dns": null,
+      "dnsEth": null,
+      "email1": null,
+      "email2": null,
+      "email3": null,
+      "gateway": null,
+      "gatewayEth": null,
+      "hardReset": "0200",
+      "id": "<id2>",
+      "ip": "10.0.0.1",
+      "ipEth": null,
+      "mac": null,
+      "macEth": null,
+      "password": null,
+      "simSP": null,
+      "ssid": "gold",
+      "subnet": null,
+      "subnetEth": null,
+      "updateAt": "<time>",
+    },
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) probe และ config: config update 1`] = `
+{
+  "body": {
+    "data": {
+      "createAt": "<time>",
+      "deviceId": "gold-device-1",
+      "dhcp": false,
+      "dhcpEth": true,
+      "dns": null,
+      "dnsEth": null,
+      "email1": null,
+      "email2": null,
+      "email3": null,
+      "gateway": null,
+      "gatewayEth": null,
+      "hardReset": "0200",
+      "id": "<id2>",
+      "ip": "10.0.0.2",
+      "ipEth": null,
+      "mac": null,
+      "macEth": null,
+      "password": null,
+      "simSP": null,
+      "ssid": "gold",
+      "subnet": null,
+      "subnetEth": null,
+      "updateAt": "<time>",
+    },
+    "message": "Resource Updated Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) probe และ config: probe create 1`] = `
+{
+  "body": {
+    "data": {
+      "channel": "1",
+      "createAt": "<time>",
+      "deviceId": "gold-device-1",
+      "doorAlarmTime": null,
+      "doorQty": 1,
+      "doorSound": true,
+      "firstDay": "OFF",
+      "firstTime": "0000",
+      "humiAdj": 0,
+      "humiMax": 0,
+      "humiMin": 0,
+      "id": "<id1>",
+      "muteAlarmDuration": null,
+      "muteDoorAlarmDuration": null,
+      "name": "P1",
+      "notiDelay": 0,
+      "notiMobile": true,
+      "notiRepeat": 1,
+      "notiToNormal": true,
+      "position": null,
+      "secondDay": "OFF",
+      "secondTime": "0000",
+      "stampTime": "5",
+      "tempAdj": 0,
+      "tempMax": 8,
+      "tempMin": 2,
+      "thirdDay": "OFF",
+      "thirdTime": "0000",
+      "type": "SHT-31",
+      "updateAt": "<time>",
+    },
+    "message": "Resource Created Successfully",
+    "statusCode": 201,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 201,
+}
+`;
+
+exports[`Golden responses (contract) probe และ config: probe duplicate channel 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "The value for field 'undefined' already exists",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 409,
+}
+`;
+
+exports[`Golden responses (contract) probe และ config: probe invalid 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": [
+      "tempMin must be a number conforming to the specified constraints",
+    ],
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 400,
+}
+`;
+
+exports[`Golden responses (contract) probe และ config: probe list 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "channel": "1",
+        "createAt": "<time>",
+        "deviceId": "gold-device-1",
+        "doorAlarmTime": null,
+        "doorQty": 1,
+        "doorSound": true,
+        "firstDay": "OFF",
+        "firstTime": "0000",
+        "humiAdj": 0,
+        "humiMax": 0,
+        "humiMin": 0,
+        "id": "<id1>",
+        "muteAlarmDuration": null,
+        "muteDoorAlarmDuration": null,
+        "name": "P1",
+        "notiDelay": 0,
+        "notiMobile": true,
+        "notiRepeat": 1,
+        "notiToNormal": true,
+        "position": null,
+        "secondDay": "OFF",
+        "secondTime": "0000",
+        "stampTime": "5",
+        "tempAdj": 0,
+        "tempMax": 8,
+        "tempMin": 2,
+        "thirdDay": "OFF",
+        "thirdTime": "0000",
+        "type": "SHT-31",
+        "updateAt": "<time>",
+      },
+    ],
+    "message": "Request Successfully",
+    "meta": {
+      "limit": 20,
+      "page": 1,
+      "total": 1,
+      "totalPages": 1,
+    },
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) probe และ config: probe missing 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "Probe nope not found",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 404,
+}
+`;
+
+exports[`Golden responses (contract) probe และ config: probe one 1`] = `
+{
+  "body": {
+    "data": {
+      "channel": "1",
+      "createAt": "<time>",
+      "deviceId": "gold-device-1",
+      "doorAlarmTime": null,
+      "doorQty": 1,
+      "doorSound": true,
+      "firstDay": "OFF",
+      "firstTime": "0000",
+      "humiAdj": 0,
+      "humiMax": 0,
+      "humiMin": 0,
+      "id": "<id1>",
+      "muteAlarmDuration": null,
+      "muteDoorAlarmDuration": null,
+      "name": "P1",
+      "notiDelay": 0,
+      "notiMobile": true,
+      "notiRepeat": 1,
+      "notiToNormal": true,
+      "position": null,
+      "secondDay": "OFF",
+      "secondTime": "0000",
+      "stampTime": "5",
+      "tempAdj": 0,
+      "tempMax": 8,
+      "tempMin": 2,
+      "thirdDay": "OFF",
+      "thirdTime": "0000",
+      "type": "SHT-31",
+      "updateAt": "<time>",
+    },
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) probe และ config: probe update 1`] = `
+{
+  "body": {
+    "data": {
+      "channel": "1",
+      "createAt": "<time>",
+      "deviceId": "gold-device-1",
+      "doorAlarmTime": null,
+      "doorQty": 1,
+      "doorSound": true,
+      "firstDay": "OFF",
+      "firstTime": "0000",
+      "humiAdj": 0,
+      "humiMax": 0,
+      "humiMin": 0,
+      "id": "<id1>",
+      "muteAlarmDuration": null,
+      "muteDoorAlarmDuration": null,
+      "name": "P1",
+      "notiDelay": 0,
+      "notiMobile": true,
+      "notiRepeat": 1,
+      "notiToNormal": true,
+      "position": null,
+      "secondDay": "OFF",
+      "secondTime": "0000",
+      "stampTime": "5",
+      "tempAdj": 0,
+      "tempMax": 9,
+      "tempMin": 2,
+      "thirdDay": "OFF",
+      "thirdTime": "0000",
+      "type": "SHT-31",
+      "updateAt": "<time>",
+    },
+    "message": "Resource Updated Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) repair และ warranty: repair by serial 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "address": null,
+        "createAt": "<time>",
+        "detail": "broken",
+        "devName": "box",
+        "id": "<id20>",
+        "info": null,
+        "info1": null,
+        "info2": null,
+        "phone": null,
+        "remark": null,
+        "seq": 1,
+        "serial": "GOLD-BOX-1",
+        "status": null,
+        "updateAt": "<time>",
+        "ward": null,
+        "warrantyStatus": null,
+      },
+    ],
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) repair และ warranty: repair create 1`] = `
+{
+  "body": {
+    "data": {
+      "address": null,
+      "createAt": "<time>",
+      "detail": "broken",
+      "devName": "box",
+      "id": "<id20>",
+      "info": null,
+      "info1": null,
+      "info2": null,
+      "phone": null,
+      "remark": null,
+      "seq": 1,
+      "serial": "GOLD-BOX-1",
+      "status": null,
+      "updateAt": "<time>",
+      "ward": null,
+      "warrantyStatus": null,
+    },
+    "message": "Resource Created Successfully",
+    "statusCode": 201,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 201,
+}
+`;
+
+exports[`Golden responses (contract) repair และ warranty: repair delete 1`] = `
+{
+  "body": {
+    "data": {
+      "address": null,
+      "createAt": "<time>",
+      "detail": "broken",
+      "devName": "box",
+      "id": "<id20>",
+      "info": null,
+      "info1": null,
+      "info2": null,
+      "phone": null,
+      "remark": "ok",
+      "seq": 1,
+      "serial": "GOLD-BOX-1",
+      "status": null,
+      "updateAt": "<time>",
+      "ward": null,
+      "warrantyStatus": null,
+    },
+    "message": "Resource Deleted Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) repair และ warranty: repair forbidden 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "You do not have the required role",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 403,
+}
+`;
+
+exports[`Golden responses (contract) repair และ warranty: repair list 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "address": null,
+        "createAt": "<time>",
+        "detail": "broken",
+        "devName": "box",
+        "id": "<id20>",
+        "info": null,
+        "info1": null,
+        "info2": null,
+        "phone": null,
+        "remark": null,
+        "seq": 1,
+        "serial": "GOLD-BOX-1",
+        "status": null,
+        "updateAt": "<time>",
+        "ward": null,
+        "warrantyStatus": null,
+      },
+    ],
+    "message": "Request Successfully",
+    "meta": {
+      "limit": 20,
+      "page": 1,
+      "total": 1,
+      "totalPages": 1,
+    },
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) repair และ warranty: repair one 1`] = `
+{
+  "body": {
+    "data": {
+      "address": null,
+      "createAt": "<time>",
+      "detail": "broken",
+      "devName": "box",
+      "id": "<id20>",
+      "info": null,
+      "info1": null,
+      "info2": null,
+      "phone": null,
+      "remark": null,
+      "seq": 1,
+      "serial": "GOLD-BOX-1",
+      "status": null,
+      "updateAt": "<time>",
+      "ward": null,
+      "warrantyStatus": null,
+    },
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) repair และ warranty: repair unknown serial 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "Foreign key constraint failed",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 400,
+}
+`;
+
+exports[`Golden responses (contract) repair และ warranty: repair update 1`] = `
+{
+  "body": {
+    "data": {
+      "address": null,
+      "createAt": "<time>",
+      "detail": "broken",
+      "devName": "box",
+      "id": "<id20>",
+      "info": null,
+      "info1": null,
+      "info2": null,
+      "phone": null,
+      "remark": "ok",
+      "seq": 1,
+      "serial": "GOLD-BOX-1",
+      "status": null,
+      "updateAt": "<time>",
+      "ward": null,
+      "warrantyStatus": null,
+    },
+    "message": "Resource Updated Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) repair และ warranty: warranty by serial 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "createAt": "<time>",
+        "customerAddress": null,
+        "customerName": null,
+        "devName": "box",
+        "expire": "<time>",
+        "id": "<id21>",
+        "installDate": null,
+        "invoice": null,
+        "model": null,
+        "note": null,
+        "product": null,
+        "saleDepartment": null,
+        "serial": "GOLD-BOX-1",
+        "status": true,
+        "updateAt": "<time>",
+      },
+    ],
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) repair และ warranty: warranty create 1`] = `
+{
+  "body": {
+    "data": {
+      "createAt": "<time>",
+      "customerAddress": null,
+      "customerName": null,
+      "devName": "box",
+      "expire": "<time>",
+      "id": "<id21>",
+      "installDate": null,
+      "invoice": null,
+      "model": null,
+      "note": null,
+      "product": null,
+      "saleDepartment": null,
+      "serial": "GOLD-BOX-1",
+      "status": true,
+      "updateAt": "<time>",
+    },
+    "message": "Resource Created Successfully",
+    "statusCode": 201,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 201,
+}
+`;
+
+exports[`Golden responses (contract) repair และ warranty: warranty list 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "createAt": "<time>",
+        "customerAddress": null,
+        "customerName": null,
+        "devName": "box",
+        "expire": "<time>",
+        "id": "<id21>",
+        "installDate": null,
+        "invoice": null,
+        "model": null,
+        "note": null,
+        "product": null,
+        "saleDepartment": null,
+        "serial": "GOLD-BOX-1",
+        "status": true,
+        "updateAt": "<time>",
+      },
+    ],
+    "message": "Request Successfully",
+    "meta": {
+      "limit": 20,
+      "page": 1,
+      "total": 1,
+      "totalPages": 1,
+    },
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) repair และ warranty: warranty one 1`] = `
+{
+  "body": {
+    "data": {
+      "createAt": "<time>",
+      "customerAddress": null,
+      "customerName": null,
+      "devName": "box",
+      "expire": "<time>",
+      "id": "<id21>",
+      "installDate": null,
+      "invoice": null,
+      "model": null,
+      "note": null,
+      "product": null,
+      "saleDepartment": null,
+      "serial": "GOLD-BOX-1",
+      "status": true,
+      "updateAt": "<time>",
+    },
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) repair และ warranty: warranty update 1`] = `
+{
+  "body": {
+    "data": {
+      "createAt": "<time>",
+      "customerAddress": null,
+      "customerName": null,
+      "devName": "box",
+      "expire": "<time>",
+      "id": "<id21>",
+      "installDate": null,
+      "invoice": null,
+      "model": null,
+      "note": "n",
+      "product": null,
+      "saleDepartment": null,
+      "serial": "GOLD-BOX-1",
+      "status": true,
+      "updateAt": "<time>",
+    },
+    "message": "Resource Updated Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) telemetry, logday และ graph: device probe telemetry 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "battery": 0,
+        "channel": "1",
+        "door1": false,
+        "door2": false,
+        "door3": false,
+        "doorQty": 1,
+        "humidity": 0,
+        "humidityDisplay": 0,
+        "id": "<id1>",
+        "name": "P1",
+        "plug": false,
+        "sendTime": "<time>",
+        "temp": 5.5,
+        "tempDisplay": 0,
+        "type": "SHT-31",
+      },
+    ],
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) telemetry, logday และ graph: graph custom 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "channel": "1",
+        "humiMax": 0,
+        "humiMin": 0,
+        "name": "P1",
+        "points": [
+          {
+            "battery": 0,
+            "createAt": "<time>",
+            "deviceId": "gold-device-1",
+            "door1": false,
+            "door2": false,
+            "door3": false,
+            "extMemory": false,
+            "humidity": 0,
+            "humidityDisplay": 0,
+            "id": "<id6>",
+            "internet": false,
+            "plug": false,
+            "probe": "1",
+            "probeId": "<id1>",
+            "sendTime": "<time>",
+            "serial": "GOLD-BOX-1",
+            "temp": 4,
+            "tempDisplay": 0,
+            "tempInternal": 0,
+            "updateAt": "<time>",
+          },
+          {
+            "battery": 0,
+            "createAt": "<time>",
+            "deviceId": "gold-device-1",
+            "door1": false,
+            "door2": false,
+            "door3": false,
+            "extMemory": false,
+            "humidity": 0,
+            "humidityDisplay": 0,
+            "id": "<id7>",
+            "internet": false,
+            "plug": false,
+            "probe": "1",
+            "probeId": "<id1>",
+            "sendTime": "<time>",
+            "serial": "GOLD-BOX-1",
+            "temp": 5,
+            "tempDisplay": 0,
+            "tempInternal": 0,
+            "updateAt": "<time>",
+          },
+          {
+            "battery": 0,
+            "createAt": "<time>",
+            "deviceId": "gold-device-1",
+            "door1": false,
+            "door2": false,
+            "door3": false,
+            "extMemory": false,
+            "humidity": 0,
+            "humidityDisplay": 0,
+            "id": "<id5>",
+            "internet": false,
+            "plug": false,
+            "probe": "1",
+            "probeId": "<id1>",
+            "sendTime": "<time>",
+            "serial": "GOLD-BOX-1",
+            "temp": 6,
+            "tempDisplay": 0,
+            "tempInternal": 0,
+            "updateAt": "<time>",
+          },
+          {
+            "battery": 0,
+            "createAt": "<time>",
+            "deviceId": "gold-device-1",
+            "door1": false,
+            "door2": false,
+            "door3": false,
+            "extMemory": false,
+            "humidity": 0,
+            "humidityDisplay": 0,
+            "id": "<id4>",
+            "internet": false,
+            "plug": false,
+            "probe": "1",
+            "probeId": "<id1>",
+            "sendTime": "<time>",
+            "serial": "GOLD-BOX-1",
+            "temp": 5.5,
+            "tempDisplay": 0,
+            "tempInternal": 0,
+            "updateAt": "<time>",
+          },
+        ],
+        "probeId": "<id1>",
+        "tempMax": 9,
+        "tempMin": 2,
+      },
+    ],
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) telemetry, logday และ graph: graph other tenant 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "Device GOLD-Fridge-1 not found",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 404,
+}
+`;
+
+exports[`Golden responses (contract) telemetry, logday และ graph: logday delete 1`] = `
+{
+  "body": {
+    "data": {
+      "battery": 0,
+      "createAt": "<time>",
+      "deviceId": "gold-device-1",
+      "door1": false,
+      "door2": false,
+      "door3": false,
+      "extMemory": false,
+      "humidity": 50,
+      "humidityDisplay": 0,
+      "id": "<id3>",
+      "internet": false,
+      "plug": false,
+      "probe": "1",
+      "probeId": "<id1>",
+      "sendTime": "<time>",
+      "serial": "GOLD-BOX-1",
+      "temp": 7,
+      "tempDisplay": 0,
+      "tempInternal": 0,
+      "updateAt": "<time>",
+    },
+    "message": "Resource Deleted Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) telemetry, logday และ graph: logday ingest 1`] = `
+{
+  "body": {
+    "data": {
+      "battery": 0,
+      "createAt": "<time>",
+      "deviceId": "gold-device-1",
+      "door1": false,
+      "door2": false,
+      "door3": false,
+      "extMemory": false,
+      "humidity": 50,
+      "humidityDisplay": 0,
+      "id": "<id3>",
+      "internet": false,
+      "plug": false,
+      "probe": "1",
+      "probeId": "<id1>",
+      "sendTime": "<time>",
+      "serial": "GOLD-BOX-1",
+      "temp": 5,
+      "tempDisplay": 0,
+      "tempInternal": 0,
+      "updateAt": "<time>",
+    },
+    "message": "Resource Created Successfully",
+    "statusCode": 201,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 201,
+}
+`;
+
+exports[`Golden responses (contract) telemetry, logday และ graph: logday ingest array 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "battery": 0,
+        "createAt": "<time>",
+        "deviceId": "gold-device-1",
+        "door1": false,
+        "door2": false,
+        "door3": false,
+        "extMemory": false,
+        "humidity": 0,
+        "humidityDisplay": 0,
+        "id": "<id4>",
+        "internet": false,
+        "plug": false,
+        "probe": "1",
+        "probeId": "<id1>",
+        "sendTime": "<time>",
+        "serial": "GOLD-BOX-1",
+        "temp": 5.5,
+        "tempDisplay": 0,
+        "tempInternal": 0,
+        "updateAt": "<time>",
+      },
+    ],
+    "message": "Resource Created Successfully",
+    "statusCode": 201,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 201,
+}
+`;
+
+exports[`Golden responses (contract) telemetry, logday และ graph: logday ingest invalid 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": [
+      "temp must be a number conforming to the specified constraints",
+    ],
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 400,
+}
+`;
+
+exports[`Golden responses (contract) telemetry, logday และ graph: logday ingest user token 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "Unauthorized",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 401,
+}
+`;
+
+exports[`Golden responses (contract) telemetry, logday และ graph: logday summary 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "avgTemp": 5.125,
+        "channel": "1",
+        "day": "<time>",
+        "deviceId": "gold-device-1",
+        "maxTemp": 6,
+        "minTemp": 4,
+        "name": "P1",
+        "probeId": "<id1>",
+        "samples": 4,
+      },
+    ],
+    "message": "Request Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) telemetry, logday และ graph: logday update 1`] = `
+{
+  "body": {
+    "data": {
+      "battery": 0,
+      "createAt": "<time>",
+      "deviceId": "gold-device-1",
+      "door1": false,
+      "door2": false,
+      "door3": false,
+      "extMemory": false,
+      "humidity": 50,
+      "humidityDisplay": 0,
+      "id": "<id3>",
+      "internet": false,
+      "plug": false,
+      "probe": "1",
+      "probeId": "<id1>",
+      "sendTime": "<time>",
+      "serial": "GOLD-BOX-1",
+      "temp": 7,
+      "tempDisplay": 0,
+      "tempInternal": 0,
+      "updateAt": "<time>",
+    },
+    "message": "Resource Updated Successfully",
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) telemetry, logday และ graph: logday update missing 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "The requested resource was not found",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 404,
+}
+`;
+
+exports[`Golden responses (contract) telemetry, logday และ graph: telemetry bad limit 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": [
+      "limit must not be less than 1",
+    ],
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 400,
+}
+`;
+
+exports[`Golden responses (contract) telemetry, logday และ graph: telemetry conflicting ids 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "ระบุ serial, deviceId หรือ serialOrName ได้เพียงอย่างเดียว",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 400,
+}
+`;
+
+exports[`Golden responses (contract) telemetry, logday และ graph: telemetry list 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "battery": 0,
+        "createAt": "<time>",
+        "deviceId": "gold-device-1",
+        "door1": false,
+        "door2": false,
+        "door3": false,
+        "extMemory": false,
+        "humidity": 0,
+        "humidityDisplay": 0,
+        "id": "<id4>",
+        "internet": false,
+        "plug": false,
+        "probe": "1",
+        "probeId": "<id1>",
+        "sendTime": "<time>",
+        "serial": "GOLD-BOX-1",
+        "temp": 5.5,
+        "tempDisplay": 0,
+        "tempInternal": 0,
+        "updateAt": "<time>",
+      },
+      {
+        "battery": 0,
+        "createAt": "<time>",
+        "deviceId": "gold-device-1",
+        "door1": false,
+        "door2": false,
+        "door3": false,
+        "extMemory": false,
+        "humidity": 0,
+        "humidityDisplay": 0,
+        "id": "<id5>",
+        "internet": false,
+        "plug": false,
+        "probe": "1",
+        "probeId": "<id1>",
+        "sendTime": "<time>",
+        "serial": "GOLD-BOX-1",
+        "temp": 6,
+        "tempDisplay": 0,
+        "tempInternal": 0,
+        "updateAt": "<time>",
+      },
+    ],
+    "message": "Request Successfully",
+    "meta": {
+      "limit": 2,
+      "page": 1,
+      "total": 4,
+      "totalPages": 2,
+    },
+    "statusCode": 200,
+    "success": true,
+    "timestamp": "<time>",
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 200,
+}
+`;
+
+exports[`Golden responses (contract) telemetry, logday และ graph: telemetry no token 1`] = `
+{
+  "body": {
+    "data": null,
+    "message": "Unauthorized",
+    "success": false,
+  },
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+  },
+  "status": 401,
+}
+`;

@@ -1,32 +1,27 @@
-import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { API_PREFIX, createTestApp, unwrap } from './utils/create-test-app';
+import { API_PREFIX, unwrap, BASE_URL, createDb, Db } from './utils/harness';
 import { bearerUser } from './utils/auth';
 
 const PREFIX = 'E2E-FIRMWARE-';
 
 describe('Firmware (e2e)', () => {
-  let app: INestApplication;
-  let prisma: PrismaService;
+  let prisma: Db;
 
   const cleanup = () => prisma.firmwares.deleteMany({ where: { version: { startsWith: PREFIX } } });
 
   beforeAll(async () => {
-    const ctx = await createTestApp();
-    app = ctx.app;
-    prisma = ctx.moduleRef.get(PrismaService);
+    prisma = createDb();
     await cleanup();
   });
 
   afterAll(async () => {
     await cleanup();
-    await app?.close();
+    await prisma?.$disconnect();
   });
 
   describe('POST /firmware', () => {
     it('ปฏิเสธเมื่อไม่แนบ bearer token', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .post(`${API_PREFIX}/firmware`)
         .field('version', `${PREFIX}1.0.0`)
         .field('name', 'v1')
@@ -36,7 +31,7 @@ describe('Firmware (e2e)', () => {
     });
 
     it('ปฏิเสธ role ที่ไม่มีสิทธิ์ (USER ไม่ใช่ SUPER/SERVICE/ADMIN)', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .post(`${API_PREFIX}/firmware`)
         .set('Authorization', bearerUser({ role: 'USER' }))
         .field('version', `${PREFIX}1.0.0`)
@@ -47,7 +42,7 @@ describe('Firmware (e2e)', () => {
     });
 
     it('อัปโหลด firmware ได้และบันทึกลง DB จริง', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .post(`${API_PREFIX}/firmware`)
         .set('Authorization', bearerUser())
         .field('version', `${PREFIX}1.0.0`)
@@ -65,7 +60,7 @@ describe('Firmware (e2e)', () => {
     });
 
     it('ปฏิเสธเมื่อ version ซ้ำ (unique constraint → 409)', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .post(`${API_PREFIX}/firmware`)
         .set('Authorization', bearerUser())
         .field('version', `${PREFIX}1.0.0`)
@@ -78,12 +73,12 @@ describe('Firmware (e2e)', () => {
 
   describe('GET /firmware, /firmware/:id', () => {
     it('GET /firmware ไม่แนบ bearer token ถูกปฏิเสธ', async () => {
-      const res = await request(app.getHttpServer()).get(`${API_PREFIX}/firmware`);
+      const res = await request(BASE_URL).get(`${API_PREFIX}/firmware`);
       expect(res.status).toBe(401);
     });
 
     it('GET /firmware คืนรายการแบบ paginate', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/firmware`)
         .set('Authorization', bearerUser());
 
@@ -102,7 +97,7 @@ describe('Firmware (e2e)', () => {
         },
       });
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/firmware/${created.id}`)
         .set('Authorization', bearerUser());
 
@@ -113,16 +108,14 @@ describe('Firmware (e2e)', () => {
 
   describe('GET /firmware/latest และ /firmware/download/:version — public, ไม่ต้องมี token', () => {
     it('GET /firmware/latest คืน firmware ล่าสุดโดยไม่ต้องแนบ token', async () => {
-      const res = await request(app.getHttpServer()).get(`${API_PREFIX}/firmware/latest`);
+      const res = await request(BASE_URL).get(`${API_PREFIX}/firmware/latest`);
 
       expect(res.status).toBe(200);
       expect(unwrap(res.body).version).toBeDefined();
     });
 
     it('GET /firmware/download/:version ดาวน์โหลดไฟล์กลับมาโดยไม่ต้องแนบ token', async () => {
-      const res = await request(app.getHttpServer()).get(
-        `${API_PREFIX}/firmware/download/${PREFIX}1.0.0`,
-      );
+      const res = await request(BASE_URL).get(`${API_PREFIX}/firmware/download/${PREFIX}1.0.0`);
 
       expect(res.status).toBe(200);
       expect(res.headers['content-disposition']).toContain('app.bin');
@@ -131,7 +124,7 @@ describe('Firmware (e2e)', () => {
     });
 
     it('GET /firmware/download/:version คืน 404 ถ้าไม่มีเวอร์ชั่นนี้', async () => {
-      const res = await request(app.getHttpServer()).get(
+      const res = await request(BASE_URL).get(
         `${API_PREFIX}/firmware/download/${PREFIX}does-not-exist`,
       );
 
@@ -151,7 +144,7 @@ describe('Firmware (e2e)', () => {
         },
       });
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .put(`${API_PREFIX}/firmware/${created.id}`)
         .set('Authorization', bearerUser())
         .field('name', 'v3-renamed')
@@ -176,7 +169,7 @@ describe('Firmware (e2e)', () => {
         },
       });
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .delete(`${API_PREFIX}/firmware/${created.id}`)
         .set('Authorization', bearerUser());
 

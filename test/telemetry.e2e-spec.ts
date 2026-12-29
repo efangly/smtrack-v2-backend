@@ -1,8 +1,5 @@
-import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { TelemetryService } from '../src/telemetry/telemetry.service';
-import { API_PREFIX, createTestApp, unwrap } from './utils/create-test-app';
+import { API_PREFIX, unwrap, BASE_URL, createDb, Db, ingest } from './utils/harness';
 import { bearerUser } from './utils/auth';
 import {
   E2E_PREFIX,
@@ -15,18 +12,13 @@ import {
 } from './fixtures/seed-data';
 
 describe('Telemetry (e2e)', () => {
-  let app: INestApplication;
-  let prisma: PrismaService;
-  let telemetry: TelemetryService;
+  let prisma: Db;
 
   const serial = serialFor(E2E_PREFIX, 1);
   const otherSerial = serialFor(E2E_PREFIX, 2);
 
   beforeAll(async () => {
-    const ctx = await createTestApp();
-    app = ctx.app;
-    prisma = ctx.moduleRef.get(PrismaService);
-    telemetry = ctx.moduleRef.get(TelemetryService);
+    prisma = createDb();
 
     await cleanupByPrefix(prisma, E2E_PREFIX);
 
@@ -37,9 +29,9 @@ describe('Telemetry (e2e)', () => {
       seeded.push(await seedDevice(prisma, d));
     }
 
-    // ingest ผ่าน service จริง เพื่อให้เดินผ่าน business logic เดียวกับที่ MQTT handler เรียก
+    // ingest ผ่าน HTTP เพื่อให้เดินผ่าน business logic เดียวกับที่ MQTT handler เรียก
     for (const log of buildLogs(serial, 6)) {
-      await telemetry.ingest({ ...log, sendTime: log.sendTime.toISOString() });
+      await ingest({ ...log, sendTime: log.sendTime.toISOString() });
     }
     await prisma.logDays.createMany({
       data: withDeviceId(buildLogs(otherSerial, 3), seeded[1].deviceId),
@@ -48,16 +40,16 @@ describe('Telemetry (e2e)', () => {
 
   afterAll(async () => {
     await cleanupByPrefix(prisma, E2E_PREFIX);
-    await app?.close();
+    await prisma?.$disconnect();
   });
 
-  it('TelemetryService.ingest เขียนลง LogDays hypertable จริง', async () => {
+  it('ingest เขียนลง LogDays hypertable จริง', async () => {
     const count = await prisma.logDays.count({ where: { serial } });
     expect(count).toBe(6);
   });
 
   it('GET /telemetry?serial=… คืนเฉพาะ serial นั้น เรียงตาม sendTime จากใหม่ไปเก่า', async () => {
-    const res = await request(app.getHttpServer())
+    const res = await request(BASE_URL)
       .get(`${API_PREFIX}/telemetry`)
       .set('Authorization', bearerUser())
       .query({ serial });
@@ -72,7 +64,7 @@ describe('Telemetry (e2e)', () => {
   });
 
   it('limit จำกัดจำนวนแถวที่คืน', async () => {
-    const res = await request(app.getHttpServer())
+    const res = await request(BASE_URL)
       .get(`${API_PREFIX}/telemetry`)
       .set('Authorization', bearerUser())
       .query({ serial, limit: 2 });
@@ -84,7 +76,7 @@ describe('Telemetry (e2e)', () => {
   it('from/to กรองตามช่วงเวลาได้ถูกต้อง', async () => {
     const from = new Date(Date.now() - 3.5 * 60 * 60 * 1000).toISOString();
 
-    const res = await request(app.getHttpServer())
+    const res = await request(BASE_URL)
       .get(`${API_PREFIX}/telemetry`)
       .set('Authorization', bearerUser())
       .query({ serial, from });
@@ -99,7 +91,7 @@ describe('Telemetry (e2e)', () => {
   });
 
   it('range=1d กรองเป็นช่วง 1 วันย้อนหลังจากปัจจุบัน', async () => {
-    const res = await request(app.getHttpServer())
+    const res = await request(BASE_URL)
       .get(`${API_PREFIX}/telemetry`)
       .set('Authorization', bearerUser())
       .query({ serial, range: '1d' });
@@ -115,7 +107,7 @@ describe('Telemetry (e2e)', () => {
   });
 
   it('range=custom ต้องส่ง from/to มาด้วย ไม่งั้นปฏิเสธ', async () => {
-    const res = await request(app.getHttpServer())
+    const res = await request(BASE_URL)
       .get(`${API_PREFIX}/telemetry`)
       .set('Authorization', bearerUser())
       .query({ serial, range: 'custom' });
@@ -127,7 +119,7 @@ describe('Telemetry (e2e)', () => {
     const from = new Date(Date.now() - 3.5 * 60 * 60 * 1000).toISOString();
     const to = new Date().toISOString();
 
-    const res = await request(app.getHttpServer())
+    const res = await request(BASE_URL)
       .get(`${API_PREFIX}/telemetry`)
       .set('Authorization', bearerUser())
       .query({ serial, range: 'custom', from, to });
@@ -138,7 +130,7 @@ describe('Telemetry (e2e)', () => {
   });
 
   it('ปฏิเสธ range ที่ไม่ใช่ค่าใน enum', async () => {
-    const res = await request(app.getHttpServer())
+    const res = await request(BASE_URL)
       .get(`${API_PREFIX}/telemetry`)
       .set('Authorization', bearerUser())
       .query({ serial, range: 'invalid' });
@@ -147,7 +139,7 @@ describe('Telemetry (e2e)', () => {
   });
 
   it('ไม่ระบุ serial คืนข้อมูลรวมทุกเครื่อง', async () => {
-    const res = await request(app.getHttpServer())
+    const res = await request(BASE_URL)
       .get(`${API_PREFIX}/telemetry`)
       .set('Authorization', bearerUser())
       .query({ limit: 1000 });
@@ -159,11 +151,11 @@ describe('Telemetry (e2e)', () => {
   });
 
   it('ปฏิเสธ limit เกินขอบเขตที่กำหนดไว้ใน DTO', async () => {
-    const tooBig = await request(app.getHttpServer())
+    const tooBig = await request(BASE_URL)
       .get(`${API_PREFIX}/telemetry`)
       .set('Authorization', bearerUser())
       .query({ limit: 9999 });
-    const tooSmall = await request(app.getHttpServer())
+    const tooSmall = await request(BASE_URL)
       .get(`${API_PREFIX}/telemetry`)
       .set('Authorization', bearerUser())
       .query({ limit: 0 });
@@ -173,7 +165,7 @@ describe('Telemetry (e2e)', () => {
   });
 
   it('ปฏิเสธ from ที่ไม่ใช่รูปแบบวันที่', async () => {
-    const res = await request(app.getHttpServer())
+    const res = await request(BASE_URL)
       .get(`${API_PREFIX}/telemetry`)
       .set('Authorization', bearerUser())
       .query({ serial, from: 'ไม่ใช่วันที่' });
@@ -195,7 +187,7 @@ describe('Telemetry (e2e)', () => {
     it('channel ที่ยังไม่มี probe → auto-provision probe ใหม่แล้วผูกให้', async () => {
       const before = await prisma.probes.count({ where: { device: { serial } } });
 
-      const log = await telemetry.ingest({ serial, probe: '9', temp: 5 });
+      const log = await ingest({ serial, probe: '9', temp: 5 });
 
       expect(log.probeId).not.toBeNull();
       const after = await prisma.probes.count({ where: { device: { serial } } });
@@ -206,19 +198,19 @@ describe('Telemetry (e2e)', () => {
     });
 
     it('ingest ซ้ำ channel เดิม → ใช้ probe เดิม ไม่สร้างเพิ่ม', async () => {
-      const first = await telemetry.ingest({ serial, probe: '8', temp: 5 });
+      const first = await ingest({ serial, probe: '8', temp: 5 });
       const countAfterFirst = await prisma.probes.count({ where: { device: { serial } } });
 
-      const second = await telemetry.ingest({ serial, probe: '8', temp: 6 });
+      const second = await ingest({ serial, probe: '8', temp: 6 });
 
       expect(second.probeId).toBe(first.probeId);
       expect(await prisma.probes.count({ where: { device: { serial } } })).toBe(countAfterFirst);
     });
 
     it('GET /telemetry?probeId= คืนเฉพาะ log ของ probe นั้น', async () => {
-      const log = await telemetry.ingest({ serial, probe: '7', temp: 5 });
+      const log = await ingest({ serial, probe: '7', temp: 5 });
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/telemetry`)
         .set('Authorization', bearerUser())
         .query({ serial, probeId: log.probeId! });
@@ -230,7 +222,7 @@ describe('Telemetry (e2e)', () => {
     });
 
     it('GET /telemetry?probe= กรองด้วย channel ดิบได้', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/telemetry`)
         .set('Authorization', bearerUser())
         .query({ serial, probe: '9' });
@@ -242,7 +234,7 @@ describe('Telemetry (e2e)', () => {
     });
 
     it('ปฏิเสธ probeId ที่ไม่ใช่ uuid', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/telemetry`)
         .set('Authorization', bearerUser())
         .query({ serial, probeId: 'ไม่ใช่ uuid' });

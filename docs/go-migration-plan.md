@@ -46,6 +46,8 @@ go/
 - **ทำ contract test แบบ black-box:** ดัดแปลง `test/*.e2e-spec.ts` ให้ยิง server ที่รันอยู่ (`BASE_URL` + DB, broker จริงใน container) แทนการ boot Nest ในตัว ต้องเขียวกับ Nest ก่อน แล้วใช้ชุดเดียวกันวัด Go
 - เก็บ golden response ของทุก endpoint รวมกรณี error
 
+**สถานะ (2026-12-29):** ขั้น 0 เสร็จแล้ว NestJS ผ่าน 194 ข้อ และ golden ครบ 71 route — วิธีรันอยู่ที่ [test/blackbox/README.md](../test/blackbox/README.md)
+
 ### 1. โครง
 config, logger, envelope ของ response และ error, JWT + `AccessScope` + product access, health, OTel, Dockerfile, CI job ของ Go
 - goose baseline มาจาก schema ปัจจุบันรวม hypertable และ retention ถ้า DB มี `_prisma_migrations` อยู่แล้วให้ถือว่า baseline ลงแล้ว **ห้ามใช้ GORM AutoMigrate**

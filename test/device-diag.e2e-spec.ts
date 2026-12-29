@@ -1,18 +1,13 @@
-import { INestApplication } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { connectAsync, MqttClient } from 'mqtt';
 import request from 'supertest';
-import { buildMqttOptions } from '../src/config/mqtt.config';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { API_PREFIX, createTestApp } from './utils/create-test-app';
+import { API_PREFIX, BASE_URL, createDb, Db, waitFor, sleep } from './utils/harness';
 import { bearerUser } from './utils/auth';
 
 const SERIAL = 'E2E-DIAG-BOX';
 
 /** ส่งผ่าน broker จริง (MQTT_BROKER_URL) เพื่อพิสูจน์ทั้ง topic matching และ shared subscription */
 describe('Device diagnostics (e2e)', () => {
-  let app: INestApplication;
-  let prisma: PrismaService;
+  let prisma: Db;
   let device: MqttClient;
 
   // ลบ hardware แล้ว event/health ตามไปด้วย (onDelete: Cascade)
@@ -21,38 +16,22 @@ describe('Device diagnostics (e2e)', () => {
   const publish = (kind: 'event' | 'health', payload: object) =>
     device.publishAsync(`devices/${SERIAL}/${kind}`, JSON.stringify(payload), { qos: 1 });
 
-  const waitFor = async (check: () => Promise<boolean>) => {
-    for (let i = 0; i < 50; i++) {
-      if (await check()) return;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-    throw new Error('timed out');
-  };
-
   const get = (path: string, role = 'SERVICE') =>
-    request(app.getHttpServer())
+    request(BASE_URL)
       .get(`${API_PREFIX}/device-diag/${path}`)
       .set('Authorization', bearerUser({ role }));
 
   beforeAll(async () => {
-    const ctx = await createTestApp();
-    app = ctx.app;
-    prisma = ctx.moduleRef.get(PrismaService);
+    prisma = createDb();
     await cleanup();
     await prisma.hardware.create({ data: { serial: SERIAL, firmware: '1.0.0' } });
-
-    const config = ctx.moduleRef.get(ConfigService);
-    app.connectMicroservice(buildMqttOptions(config), { inheritAppConfig: true });
-    await app.startAllMicroservices();
-    device = await connectAsync(config.get<string>('mqtt.brokerUrl')!);
-    // รอให้ฝั่ง server subscribe เสร็จก่อนยิง
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    device = await connectAsync(process.env.MQTT_BROKER_URL!);
   });
 
   afterAll(async () => {
     await device?.endAsync();
     await cleanup();
-    await app?.close();
+    await prisma?.$disconnect();
   });
 
   it('เก็บ event และไม่เกิดแถวซ้ำเมื่อ message เดิมมาซ้ำ', async () => {
@@ -80,7 +59,7 @@ describe('Device diagnostics (e2e)', () => {
     await waitFor(
       async () => (await prisma.deviceHealth.count({ where: { serial: SERIAL } })) === 2,
     );
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await sleep(200);
 
     const hardware = await prisma.hardware.findUniqueOrThrow({ where: { serial: SERIAL } });
     expect(hardware.firmware).toBe('2.0.0');

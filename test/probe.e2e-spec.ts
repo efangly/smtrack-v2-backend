@@ -1,21 +1,16 @@
-import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { API_PREFIX, createTestApp, unwrap, waitFor } from './utils/create-test-app';
+import { API_PREFIX, unwrap, waitFor, BASE_URL, createDb, Db } from './utils/harness';
 import { bearerUser } from './utils/auth';
 import { buildDevices, cleanupByPrefix, seedDevice, serialFor } from './fixtures/seed-data';
 
 const PREFIX = 'E2E-PROBE-';
 
 describe('Probes (e2e)', () => {
-  let app: INestApplication;
-  let prisma: PrismaService;
+  let prisma: Db;
   let deviceId: string;
 
   beforeAll(async () => {
-    const ctx = await createTestApp();
-    app = ctx.app;
-    prisma = ctx.moduleRef.get(PrismaService);
+    prisma = createDb();
     await cleanupByPrefix(prisma, PREFIX);
 
     const seeded = await seedDevice(prisma, buildDevices(PREFIX)[0]);
@@ -24,12 +19,12 @@ describe('Probes (e2e)', () => {
 
   afterAll(async () => {
     await cleanupByPrefix(prisma, PREFIX);
-    await app?.close();
+    await prisma?.$disconnect();
   });
 
   describe('POST /devices/:deviceId/probes', () => {
     it('ปฏิเสธเมื่อไม่แนบ bearer token', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .post(`${API_PREFIX}/devices/${deviceId}/probes`)
         .send({ name: 'P1' });
 
@@ -37,7 +32,7 @@ describe('Probes (e2e)', () => {
     });
 
     it('ปฏิเสธ role ที่ไม่มีสิทธิ์ (USER ไม่ใช่ SUPER/SERVICE/ADMIN)', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .post(`${API_PREFIX}/devices/${deviceId}/probes`)
         .set('Authorization', bearerUser({ role: 'USER' }))
         .send({ name: 'P1' });
@@ -46,7 +41,7 @@ describe('Probes (e2e)', () => {
     });
 
     it('สร้าง probe ผูกกับ device ได้และบันทึกลง DB จริง', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .post(`${API_PREFIX}/devices/${deviceId}/probes`)
         .set('Authorization', bearerUser())
         .send({ name: 'P1', tempMin: 2, tempMax: 8 });
@@ -66,7 +61,7 @@ describe('Probes (e2e)', () => {
         select: { channel: true },
       });
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .post(`${API_PREFIX}/devices/${deviceId}/probes`)
         .set('Authorization', bearerUser())
         .send({ name: 'auto' });
@@ -78,7 +73,7 @@ describe('Probes (e2e)', () => {
     it('channel ซ้ำใน device เดียวกัน → 409 (business key ของการ resolve probe ตอน ingest)', async () => {
       const existing = await prisma.probes.findFirst({ where: { deviceId } });
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .post(`${API_PREFIX}/devices/${deviceId}/probes`)
         .set('Authorization', bearerUser())
         .send({ name: 'dup', channel: existing!.channel });
@@ -96,7 +91,7 @@ describe('Probes (e2e)', () => {
     });
 
     it('GET /devices/:deviceId/probes คืน probe ทั้งหมดของ device ให้ผู้ใช้ที่อยู่ใน scope', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/devices/${deviceId}/probes`)
         .set('Authorization', bearerUser());
 
@@ -106,7 +101,7 @@ describe('Probes (e2e)', () => {
     });
 
     it('GET /probes/:id คืน probe รายตัว', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/probes/${probeId}`)
         .set('Authorization', bearerUser());
 
@@ -115,7 +110,7 @@ describe('Probes (e2e)', () => {
     });
 
     it('GET /probes/:id คืน 404 เมื่อไม่พบ', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/probes/missing-id`)
         .set('Authorization', bearerUser());
 
@@ -129,7 +124,7 @@ describe('Probes (e2e)', () => {
         data: { deviceId, name: 'P3-forbidden', channel: '8' },
       });
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .put(`${API_PREFIX}/probes/${created.id}`)
         .set('Authorization', bearerUser({ role: 'USER' }))
         .send({ tempMax: 10 });
@@ -140,7 +135,7 @@ describe('Probes (e2e)', () => {
     it('แก้ probe ได้และบันทึก user audit ของผู้แก้', async () => {
       const created = await prisma.probes.create({ data: { deviceId, name: 'P3', channel: '9' } });
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .put(`${API_PREFIX}/probes/${created.id}`)
         .set('Authorization', bearerUser())
         .send({ tempMax: 10 });
@@ -167,7 +162,7 @@ describe('Probes (e2e)', () => {
         data: { deviceId, name: 'P4-forbidden', channel: '10' },
       });
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .delete(`${API_PREFIX}/probes/${created.id}`)
         .set('Authorization', bearerUser({ role: 'USER' }));
 
@@ -177,7 +172,7 @@ describe('Probes (e2e)', () => {
     it('ลบ probe ได้และบันทึก user audit action deleted', async () => {
       const created = await prisma.probes.create({ data: { deviceId, name: 'P4', channel: '11' } });
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .delete(`${API_PREFIX}/probes/${created.id}`)
         .set('Authorization', bearerUser());
 
@@ -212,7 +207,7 @@ describe('Probes (e2e)', () => {
         ],
       });
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/devices/${deviceId}/probes/telemetry`)
         .set('Authorization', bearerUser());
 

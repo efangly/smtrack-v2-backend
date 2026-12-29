@@ -1,9 +1,5 @@
-import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { TelemetryService } from '../src/telemetry/telemetry.service';
-import { DeviceAssignmentService } from '../src/device/device-assignment.service';
-import { API_PREFIX, createTestApp, unwrap } from './utils/create-test-app';
+import { API_PREFIX, unwrap, BASE_URL, createDb, Db, ingest } from './utils/harness';
 import { bearerUser } from './utils/auth';
 import { buildDevices, buildLogs, cleanupByPrefix, seedDevice } from './fixtures/seed-data';
 
@@ -20,10 +16,7 @@ import { buildDevices, buildLogs, cleanupByPrefix, seedDevice } from './fixtures
 const PREFIX = 'E2E-SWAP-';
 
 describe('Device swap: แยกจุดติดตั้งออกจากกล่องฮาร์ดแวร์ (e2e)', () => {
-  let app: INestApplication;
-  let prisma: PrismaService;
-  let telemetry: TelemetryService;
-  let assignments: DeviceAssignmentService;
+  let prisma: Db;
 
   const oldBox = `${PREFIX}BOX-A`;
   const newBox = `${PREFIX}BOX-B`;
@@ -31,21 +24,24 @@ describe('Device swap: แยกจุดติดตั้งออกจาก
   let fridge: { deviceId: string; staticName: string };
   let spare: { deviceId: string; staticName: string };
 
-  /** ingest ผ่าน service จริง เพื่อให้เดินผ่านขั้นตอน resolve+ประทับ deviceId เหมือน MQTT */
-  const ingest = async (serial: string, temp: number): Promise<void> => {
+  /** ingest ผ่าน HTTP เพื่อให้เดินผ่านขั้นตอน resolve+ประทับ deviceId เหมือน MQTT */
+  const send = async (serial: string, temp: number): Promise<void> => {
     const log = buildLogs(serial, 1)[0];
-    await telemetry.ingest({ ...log, sendTime: log.sendTime.toISOString(), temp });
+    await ingest({ ...log, sendTime: log.sendTime.toISOString(), temp });
   };
+
+  const swap = (staticName: string, serial: string, reason: string) =>
+    request(BASE_URL)
+      .post(`${API_PREFIX}/devices/by-name/${encodeURIComponent(staticName)}/swap`)
+      .set('Authorization', bearerUser())
+      .send({ serial, reason })
+      .expect(201);
 
   const logCountFor = (deviceId: string): Promise<number> =>
     prisma.logDays.count({ where: { deviceId } });
 
   beforeAll(async () => {
-    const ctx = await createTestApp();
-    app = ctx.app;
-    prisma = ctx.moduleRef.get(PrismaService);
-    telemetry = ctx.moduleRef.get(TelemetryService);
-    assignments = ctx.moduleRef.get(DeviceAssignmentService);
+    prisma = createDb();
 
     await cleanupByPrefix(prisma, PREFIX);
 
@@ -58,11 +54,11 @@ describe('Device swap: แยกจุดติดตั้งออกจาก
 
   afterAll(async () => {
     await cleanupByPrefix(prisma, PREFIX);
-    await app?.close();
+    await prisma?.$disconnect();
   });
 
   it('ประทับ deviceId ให้ log ตอน ingest — ไม่ปล่อยเป็น NULL', async () => {
-    await ingest(oldBox, 4.5);
+    await send(oldBox, 4.5);
 
     const log = await prisma.logDays.findFirst({
       where: { serial: oldBox },
@@ -80,8 +76,8 @@ describe('Device swap: แยกจุดติดตั้งออกจาก
       data: { name: 'P1', tempMin: 2, tempMax: 8 },
     });
 
-    await ingest(oldBox, 5.5); // รวมเป็น 2 แถวก่อนสลับ
-    await assignments.swapByStaticName(fridge.staticName, newBox, 'เครื่องเดิมพัง');
+    await send(oldBox, 5.5); // รวมเป็น 2 แถวก่อนสลับ
+    await swap(fridge.staticName, newBox, 'เครื่องเดิมพัง');
 
     const config = await prisma.configs.findUnique({ where: { deviceId: fridge.deviceId } });
     const probes = await prisma.probes.findMany({ where: { deviceId: fridge.deviceId } });
@@ -95,8 +91,8 @@ describe('Device swap: แยกจุดติดตั้งออกจาก
   });
 
   it('telemetry ย้อนหลังต่อเนื่องข้ามการสลับเครื่อง (ความต้องการข้อ 1)', async () => {
-    await ingest(newBox, 6.5);
-    await ingest(newBox, 7.5);
+    await send(newBox, 6.5);
+    await send(newBox, 7.5);
 
     // 2 แถวจากกล่องเก่า + 2 แถวจากกล่องใหม่ = ประวัติของ "จุดติดตั้ง" ต้องเห็นครบ
     expect(await logCountFor(fridge.deviceId)).toBe(4);
@@ -107,7 +103,11 @@ describe('Device swap: แยกจุดติดตั้งออกจาก
   });
 
   it('ปิด assignment เดิมและเปิดอันใหม่ ทำให้ประวัติการติดตั้งอ่านย้อนหลังได้', async () => {
-    const history = await assignments.history(fridge.deviceId);
+    const res = await request(BASE_URL)
+      .get(`${API_PREFIX}/devices/by-name/${encodeURIComponent(fridge.staticName)}/assignments`)
+      .set('Authorization', bearerUser())
+      .expect(200);
+    const history = unwrap<{ serial: string; endedAt: string | null }[]>(res.body);
 
     expect(history).toHaveLength(2);
     expect(history[0].serial).toBe(newBox);
@@ -122,8 +122,8 @@ describe('Device swap: แยกจุดติดตั้งออกจาก
    * "หลัง" ถูกติดตั้งที่นั่นเท่านั้น ไม่ใช่ 2 แถวเก่าที่กล่องนี้เคยยิงตอนอยู่จุดแรก
    */
   it('กล่องที่ซ่อมเสร็จแล้วย้ายไปจุดอื่น ไม่ลากประวัติเก่าติดไปด้วย (ความต้องการข้อ 2)', async () => {
-    await assignments.swapByStaticName(spare.staticName, oldBox, 'ซ่อมเสร็จ นำไปใช้ที่จุดใหม่');
-    await ingest(oldBox, 3.3);
+    await swap(spare.staticName, oldBox, 'ซ่อมเสร็จ นำไปใช้ที่จุดใหม่');
+    await send(oldBox, 3.3);
 
     // จุดติดตั้งใหม่เห็นแค่แถวเดียวที่ยิงหลังย้ายมา
     expect(await logCountFor(spare.deviceId)).toBe(1);
@@ -134,13 +134,14 @@ describe('Device swap: แยกจุดติดตั้งออกจาก
   });
 
   it('cache ของ serial ถูก invalidate ตอน swap — ไม่ประทับ deviceId เก่าต่อ', async () => {
-    // ถ้า DeviceAssignmentService ลืมล้าง cache แถวนี้จะยังถูกประทับเป็น fridge
-    const resolved = await assignments.resolveDeviceId(oldBox);
-    expect(resolved).toBe(spare.deviceId);
+    // ถ้า server ลืมล้าง cache ของ serial แถวนี้จะยังถูกประทับเป็น fridge
+    const log = buildLogs(oldBox, 1)[0];
+    const stored = await ingest({ ...log, sendTime: new Date().toISOString() });
+    expect(stored.deviceId).toBe(spare.deviceId);
   });
 
   it('GET /logday และ /graph รับ staticName ได้ และคืนประวัติของจุดติดตั้ง', async () => {
-    const res = await request(app.getHttpServer())
+    const res = await request(BASE_URL)
       .get(`${API_PREFIX}/logday/${encodeURIComponent(fridge.staticName)}`)
       .set('Authorization', bearerUser());
 
@@ -156,7 +157,7 @@ describe('Device swap: แยกจุดติดตั้งออกจาก
     const orphan = `${PREFIX}BOX-ORPHAN`;
     await prisma.hardware.create({ data: { serial: orphan } });
 
-    await ingest(orphan, 9.9);
+    await send(orphan, 9.9);
 
     const log = await prisma.logDays.findFirst({ where: { serial: orphan } });
     expect(log).not.toBeNull();

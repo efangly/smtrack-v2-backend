@@ -1,7 +1,5 @@
-import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { API_PREFIX, createTestApp, unwrap } from './utils/create-test-app';
+import { API_PREFIX, unwrap, BASE_URL, createDb, Db } from './utils/harness';
 import { bearerUser } from './utils/auth';
 import {
   E2E_PREFIX,
@@ -12,27 +10,24 @@ import {
 } from './fixtures/seed-data';
 
 describe('Devices (e2e)', () => {
-  let app: INestApplication;
-  let prisma: PrismaService;
+  let prisma: Db;
 
   beforeAll(async () => {
-    const ctx = await createTestApp();
-    app = ctx.app;
-    prisma = ctx.moduleRef.get(PrismaService);
+    prisma = createDb();
     // ล้างตั้งแต่ต้น เผื่อรอบก่อนหน้า crash แล้วทิ้งขยะไว้
     await cleanupByPrefix(prisma, E2E_PREFIX);
   });
 
   afterAll(async () => {
     await cleanupByPrefix(prisma, E2E_PREFIX);
-    await app?.close();
+    await prisma?.$disconnect();
   });
 
   describe('POST /devices', () => {
     it('ปฏิเสธเมื่อไม่แนบ bearer token (guard ไว้เพื่อให้ audit รู้ actor เสมอ)', async () => {
       const dto = buildDevices(E2E_PREFIX)[0];
 
-      const res = await request(app.getHttpServer()).post(`${API_PREFIX}/devices`).send(dto);
+      const res = await request(BASE_URL).post(`${API_PREFIX}/devices`).send(dto);
 
       expect(res.status).toBe(401);
     });
@@ -40,7 +35,7 @@ describe('Devices (e2e)', () => {
     it('สร้าง device ใหม่ได้และบันทึกลง DB จริง พร้อมบันทึก audit ของผู้สร้าง', async () => {
       const dto = buildDevices(E2E_PREFIX)[0];
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .post(`${API_PREFIX}/devices`)
         .set('Authorization', bearerUser())
         .send(dto);
@@ -74,7 +69,7 @@ describe('Devices (e2e)', () => {
     });
 
     it('ปฏิเสธ payload ที่ขาด field บังคับ (ValidationPipe ทำงาน)', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .post(`${API_PREFIX}/devices`)
         .set('Authorization', bearerUser())
         .send({ serial: serialFor(E2E_PREFIX, 90) });
@@ -100,7 +95,7 @@ describe('Devices (e2e)', () => {
         seq: 'ไม่ใช่ตัวเลข',
       };
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .post(`${API_PREFIX}/devices`)
         .set('Authorization', bearerUser())
         .send(dto);
@@ -111,7 +106,7 @@ describe('Devices (e2e)', () => {
     it('ตัด field แปลกปลอมทิ้งตาม whitelist ไม่เขียนลง DB', async () => {
       const dto = { ...buildDevices(E2E_PREFIX)[1], hackerField: 'should-be-stripped' };
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .post(`${API_PREFIX}/devices`)
         .set('Authorization', bearerUser())
         .send(dto);
@@ -125,14 +120,14 @@ describe('Devices (e2e)', () => {
     it('คืนประวัติการสร้าง/แก้ไขของจุดติดตั้ง เรียงจากใหม่ไปเก่า', async () => {
       const dto = buildDevices(E2E_PREFIX)[2];
 
-      const createRes = await request(app.getHttpServer())
+      const createRes = await request(BASE_URL)
         .post(`${API_PREFIX}/devices`)
         .set('Authorization', bearerUser())
         .send(dto);
       expect(createRes.status).toBe(201);
       const device = unwrap(createRes.body);
 
-      const updateRes = await request(app.getHttpServer())
+      const updateRes = await request(BASE_URL)
         .put(`${API_PREFIX}/devices/${device.serial}`)
         .set('Authorization', bearerUser())
         .send({ remark: 'แก้ไขผ่าน e2e' });
@@ -140,7 +135,7 @@ describe('Devices (e2e)', () => {
 
       await new Promise((resolve) => setImmediate(resolve));
 
-      const auditRes = await request(app.getHttpServer())
+      const auditRes = await request(BASE_URL)
         .get(`${API_PREFIX}/devices/by-name/${encodeURIComponent(dto.staticName)}/audit`)
         .set('Authorization', bearerUser());
 
@@ -153,7 +148,7 @@ describe('Devices (e2e)', () => {
 
   describe('GET /devices', () => {
     it('คืนรายการที่มี device ที่เพิ่งสร้าง (ไม่เช็ค count รวม เพราะ DB ใช้ร่วมกัน)', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/devices`)
         .set('Authorization', bearerUser());
 
@@ -166,13 +161,13 @@ describe('Devices (e2e)', () => {
     });
 
     it('ไม่แนบ token ถูกปฏิเสธ 401 (ไม่เปิด public แล้ว เพราะจะเห็นข้ามทุก tenant)', async () => {
-      const res = await request(app.getHttpServer()).get(`${API_PREFIX}/devices`);
+      const res = await request(BASE_URL).get(`${API_PREFIX}/devices`);
 
       expect(res.status).toBe(401);
     });
 
     it('ADMIN ของ tenant อื่นไม่เห็นอุปกรณ์ของ tenant นี้', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/devices`)
         .query({ limit: 100, search: E2E_PREFIX })
         .set('Authorization', bearerUser({ role: 'ADMIN', tenantId: `${E2E_PREFIX}OTHER` }));
@@ -182,7 +177,7 @@ describe('Devices (e2e)', () => {
     });
 
     it('USER ที่ได้บาง department เห็นเฉพาะ department นั้นใน tenant ตัวเอง', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/devices`)
         .query({ limit: 100, search: E2E_PREFIX })
         .set('Authorization', bearerUser({ role: 'USER', departmentIds: ['ICU'] }));
@@ -225,7 +220,7 @@ describe('Devices (e2e)', () => {
       ];
       for (const seed of seeds) await seedDevice(prisma, seed);
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/devices`)
         .set('Authorization', bearerUser())
         .query({ departmentId: deptA, limit: 1 });
@@ -245,7 +240,7 @@ describe('Devices (e2e)', () => {
     it('คืน device ที่ตรงกับ serial', async () => {
       const serial = serialFor(E2E_PREFIX, 1);
 
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/devices/${serial}`)
         .set('Authorization', bearerUser());
 
@@ -254,7 +249,7 @@ describe('Devices (e2e)', () => {
     });
 
     it('ADMIN ของ tenant อื่นได้ 404 เหมือนไม่มีอุปกรณ์นั้น', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/devices/${serialFor(E2E_PREFIX, 1)}`)
         .set('Authorization', bearerUser({ role: 'ADMIN', tenantId: `${E2E_PREFIX}OTHER` }));
 
@@ -262,7 +257,7 @@ describe('Devices (e2e)', () => {
     });
 
     it('สร้างอุปกรณ์ใน tenant อื่นไม่ได้ (403)', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .post(`${API_PREFIX}/devices`)
         .set('Authorization', bearerUser({ role: 'ADMIN', tenantId: `${E2E_PREFIX}OTHER` }))
         .send({
@@ -275,7 +270,7 @@ describe('Devices (e2e)', () => {
     });
 
     it('คืน 404 เมื่อไม่มี serial นั้น', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await request(BASE_URL)
         .get(`${API_PREFIX}/devices/${E2E_PREFIX}ไม่มีจริง`)
         .set('Authorization', bearerUser());
 

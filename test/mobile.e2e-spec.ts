@@ -1,7 +1,5 @@
-import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { API_PREFIX, createTestApp, unwrap } from './utils/create-test-app';
+import { API_PREFIX, unwrap, BASE_URL, createDb, Db } from './utils/harness';
 import { bearerUser } from './utils/auth';
 import {
   E2E_PREFIX,
@@ -16,8 +14,7 @@ import {
 } from './fixtures/seed-data';
 
 describe('Mobile (e2e)', () => {
-  let app: INestApplication;
-  let prisma: PrismaService;
+  let prisma: Db;
 
   const serial = serialFor(E2E_PREFIX, 1);
   let deviceId: string;
@@ -25,12 +22,10 @@ describe('Mobile (e2e)', () => {
   const admin = () => bearerUser({ role: 'ADMIN' });
   const otherTenant = () => bearerUser({ role: 'ADMIN', tenantId: 'e2e-other-tenant' });
   const get = (path: string, auth: string) =>
-    request(app.getHttpServer()).get(`${API_PREFIX}${path}`).set('Authorization', auth);
+    request(BASE_URL).get(`${API_PREFIX}${path}`).set('Authorization', auth);
 
   beforeAll(async () => {
-    const ctx = await createTestApp();
-    app = ctx.app;
-    prisma = ctx.moduleRef.get(PrismaService);
+    prisma = createDb();
 
     await cleanupByPrefix(prisma, E2E_PREFIX);
     ({ deviceId } = await seedDevice(prisma, buildDevices(E2E_PREFIX)[0]));
@@ -55,7 +50,7 @@ describe('Mobile (e2e)', () => {
 
   afterAll(async () => {
     await cleanupByPrefix(prisma, E2E_PREFIX);
-    await app?.close();
+    await prisma?.$disconnect();
   });
 
   it('GET /mobile คืนเฉพาะ 24 ชม. แบ่งหน้า เรียงใหม่ไปเก่า', async () => {

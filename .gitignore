@@ -35,3 +35,4 @@ firebase-service-account.json
 prisma/*.db
 # generated Prisma 7 client (run `npx prisma generate`)
 /src/generated
+test/blackbox/server.log
