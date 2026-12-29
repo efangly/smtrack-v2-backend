@@ -1,7 +1,11 @@
 package internal
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -36,5 +40,22 @@ func TestCoreImportsNoInfrastructure(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// As in ../auth, persistence and transport shapes stay in the adapters.
+func TestDomainHasNoStructTags(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join("core", "domain", "*.go"))
+	require.NoError(t, err)
+	require.NotEmpty(t, files)
+	for _, file := range files {
+		parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, 0)
+		require.NoError(t, err)
+		ast.Inspect(parsed, func(n ast.Node) bool {
+			if field, ok := n.(*ast.Field); ok && field.Tag != nil {
+				t.Errorf("%s has a struct tag %s", file, field.Tag.Value)
+			}
+			return true
+		})
 	}
 }

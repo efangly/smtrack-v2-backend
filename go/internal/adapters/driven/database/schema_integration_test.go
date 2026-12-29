@@ -83,14 +83,14 @@ func TestTimesAreStoredAsUTC(t *testing.T) {
 	defer tx.Rollback()
 	row := FirmwaresRow{Version: "utc-test", Name: "n", FileKey: "k", FileName: "f", CreateAt: at}
 	require.NoError(t, tx.Create(&row).Error)
-	assert.NotEmpty(t, row.ID)
+	assert.NotEmpty(t, row.Id)
 
 	var stored string
-	require.NoError(t, tx.Raw(`SELECT create_at::text FROM firmwares WHERE id = ?`, row.ID).Scan(&stored).Error)
+	require.NoError(t, tx.Raw(`SELECT create_at::text FROM firmwares WHERE id = ?`, row.Id).Scan(&stored).Error)
 	assert.Equal(t, "2026-01-01 00:00:00", stored)
 
 	var read FirmwaresRow
-	require.NoError(t, tx.First(&read, "id = ?", row.ID).Error)
+	require.NoError(t, tx.First(&read, "id = ?", row.Id).Error)
 	assert.True(t, read.CreateAt.Equal(at))
 	assert.Equal(t, time.UTC, read.CreateAt.Location())
 }

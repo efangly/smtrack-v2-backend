@@ -105,3 +105,8 @@ graph, logday, mobile, archive export/restore, restored window, `archive-job`
 - เฟส 3 OTA รายเครื่อง/กลุ่ม: ส่ง checksum, ทยอยปล่อย, อุปกรณ์ rollback ได้
 - ค้างของเฟส 1: migration `20261229120000_add_device_diag` ยังไม่ได้รันกับ DB จริง และ firmware ฝั่งอุปกรณ์ยังไม่ส่ง topic ใหม่
 - ปิด public download ของ firmware ตอนทำ OTA
+
+## สิ่งที่พบระหว่างทำ
+
+- ค่าใน cache `device:*` ของ Go คนละรูปแบบกับ NestJS ต้องล้าง Redis DB ของ v2 ทั้งตอนสลับไป Go และตอน rollback
+- ขั้น 2 เสร็จแล้ว (ดู [go/README.md](../go/README.md))

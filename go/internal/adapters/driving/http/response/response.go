@@ -6,6 +6,8 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
+	"github.com/efangly/smtrack-backend/internal/adapters/wire"
+	"github.com/efangly/smtrack-backend/internal/core/domain"
 	"github.com/efangly/smtrack-backend/pkg/jsontime"
 )
 
@@ -31,14 +33,16 @@ func OK(c fiber.Ctx, data any) error { return Send(c, fiber.StatusOK, data, nil)
 // Created sends 201, which every POST answers.
 func Created(c fiber.Ctx, data any) error { return Send(c, fiber.StatusCreated, data, nil) }
 
-// Page sends 200 with pagination.
-func Page(c fiber.Ctx, data any, meta Meta) error { return Send(c, fiber.StatusOK, data, &meta) }
+// Paged sends 200 with one page.
+func Paged[T any](c fiber.Ctx, p domain.Page[T]) error {
+	return Send(c, fiber.StatusOK, p.Data, &Meta{Page: p.Page, Limit: p.Limit, Total: p.Total, TotalPages: p.TotalPages})
+}
 
 func Send(c fiber.Ctx, status int, data any, meta *Meta) error {
 	return c.Status(status).JSON(Envelope{
 		Success:    true,
 		Message:    message(c.Method()),
-		Data:       data,
+		Data:       wire.Value(data),
 		Meta:       meta,
 		Timestamp:  jsontime.Time(time.Now()),
 		StatusCode: status,

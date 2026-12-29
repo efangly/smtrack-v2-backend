@@ -61,7 +61,13 @@ func run(cfg config.Config) error {
 		return err
 	}
 
-	app := httpadapter.NewApp(httpadapter.Deps{Health: handlers.NewHealth(pinger)})
+	api, closeAPI, err := wireAPI(cfg, db)
+	if err != nil {
+		return err
+	}
+	defer closeAPI()
+
+	app := httpadapter.NewApp(httpadapter.Deps{Health: handlers.NewHealth(pinger), API: api})
 
 	slog.Info("HTTP server listening", "port", cfg.Port)
 	return app.Listen(":"+cfg.Port, fiber.ListenConfig{

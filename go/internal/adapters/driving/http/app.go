@@ -19,6 +19,8 @@ const Prefix = "/log"
 
 type Deps struct {
 	Health *handlers.Health
+	// API is nil in tests that only need the shell.
+	API *API
 }
 
 func NewApp(deps Deps) *fiber.App {
@@ -28,19 +30,29 @@ func NewApp(deps Deps) *fiber.App {
 		// Positions pictures and firmware go through here; the handlers enforce
 		// their own limits.
 		BodyLimit: 110 << 20,
+		// Express decodes path parameters; names with spaces or Thai rely on it.
+		UnescapePath: true,
+		// Parameters outlive the request in events and cache keys.
+		Immutable: true,
 	})
 
 	app.Use(middleware.Observe())
 	app.Use(recover.New())
 	// The frontend sends Authorization itself and uses no cookies.
 	app.Use(cors.New())
-	// Compression buffers, which would hold SSE events back.
+	// Compression buffers, which would hold SSE events back, and devices
+	// download firmware as is.
 	app.Use(compress.New(compress.Config{
-		Next: func(c fiber.Ctx) bool { return isStream(c.Path()) },
+		Next: func(c fiber.Ctx) bool {
+			return isStream(c.Path()) || strings.HasPrefix(c.Path(), Prefix+"/firmware/download/")
+		},
 	}))
 
 	api := app.Group(Prefix)
 	api.Get("/health", deps.Health.Check)
+	if deps.API != nil {
+		deps.API.register(api)
+	}
 
 	return app
 }

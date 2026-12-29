@@ -3,6 +3,8 @@
 // No field carries a `default` tag on purpose: GORM would then skip false and 0
 // on insert. Defaults the application relies on are set by the code that
 // creates the row. schema_test.go checks these against the migrated database.
+//
+// Field names and types match core/domain, so a row converts to its entity.
 
 package database
 
@@ -15,11 +17,11 @@ import (
 )
 
 type DevicesRow struct {
-	ID           string    `gorm:"column:id;primaryKey"`
+	Id           string    `gorm:"column:id;primaryKey"`
 	Serial       *string   `gorm:"column:serial"`
 	StaticName   string    `gorm:"column:static_name"`
-	TenantID     *string   `gorm:"column:tenant_id"`
-	DepartmentID string    `gorm:"column:department_id"`
+	TenantId     *string   `gorm:"column:tenant_id"`
+	DepartmentId string    `gorm:"column:department_id"`
 	Name         *string   `gorm:"column:name"`
 	Status       bool      `gorm:"column:status"`
 	Seq          int       `gorm:"column:seq"`
@@ -36,7 +38,7 @@ type DevicesRow struct {
 func (DevicesRow) TableName() string { return "devices" }
 
 type HardwareRow struct {
-	ID          string     `gorm:"column:id;primaryKey"`
+	Id          string     `gorm:"column:id;primaryKey"`
 	Serial      string     `gorm:"column:serial"`
 	Firmware    string     `gorm:"column:firmware"`
 	Token       *string    `gorm:"column:token"`
@@ -48,8 +50,8 @@ type HardwareRow struct {
 func (HardwareRow) TableName() string { return "hardware" }
 
 type DeviceAssignmentsRow struct {
-	ID        string     `gorm:"column:id;primaryKey"`
-	DeviceID  string     `gorm:"column:device_id"`
+	Id        string     `gorm:"column:id;primaryKey"`
+	DeviceId  string     `gorm:"column:device_id"`
 	Serial    string     `gorm:"column:serial"`
 	StartedAt time.Time  `gorm:"column:started_at"`
 	EndedAt   *time.Time `gorm:"column:ended_at"`
@@ -61,8 +63,8 @@ type DeviceAssignmentsRow struct {
 func (DeviceAssignmentsRow) TableName() string { return "device_assignments" }
 
 type ProbesRow struct {
-	ID                    string    `gorm:"column:id;primaryKey"`
-	DeviceID              string    `gorm:"column:device_id"`
+	Id                    string    `gorm:"column:id;primaryKey"`
+	DeviceId              string    `gorm:"column:device_id"`
 	Name                  *string   `gorm:"column:name"`
 	Type                  *string   `gorm:"column:type"`
 	Channel               string    `gorm:"column:channel"`
@@ -96,23 +98,23 @@ type ProbesRow struct {
 func (ProbesRow) TableName() string { return "probes" }
 
 type ConfigsRow struct {
-	ID         string    `gorm:"column:id;primaryKey"`
-	DeviceID   string    `gorm:"column:device_id"`
-	DHCP       bool      `gorm:"column:dhcp"`
-	IP         *string   `gorm:"column:ip"`
-	MAC        *string   `gorm:"column:mac"`
+	Id         string    `gorm:"column:id;primaryKey"`
+	DeviceId   string    `gorm:"column:device_id"`
+	Dhcp       bool      `gorm:"column:dhcp"`
+	Ip         *string   `gorm:"column:ip"`
+	Mac        *string   `gorm:"column:mac"`
 	Subnet     *string   `gorm:"column:subnet"`
 	Gateway    *string   `gorm:"column:gateway"`
-	DNS        *string   `gorm:"column:dns"`
-	DHCPEth    *bool     `gorm:"column:dhcp_eth"`
-	IPEth      *string   `gorm:"column:ip_eth"`
-	MACEth     *string   `gorm:"column:mac_eth"`
+	Dns        *string   `gorm:"column:dns"`
+	DhcpEth    *bool     `gorm:"column:dhcp_eth"`
+	IpEth      *string   `gorm:"column:ip_eth"`
+	MacEth     *string   `gorm:"column:mac_eth"`
 	SubnetEth  *string   `gorm:"column:subnet_eth"`
 	GatewayEth *string   `gorm:"column:gateway_eth"`
-	DNSEth     *string   `gorm:"column:dns_eth"`
-	SSID       *string   `gorm:"column:ssid"`
+	DnsEth     *string   `gorm:"column:dns_eth"`
+	Ssid       *string   `gorm:"column:ssid"`
 	Password   *string   `gorm:"column:password"`
-	SIMSP      *string   `gorm:"column:sim_sp"`
+	SimSP      *string   `gorm:"column:sim_sp"`
 	Email1     *string   `gorm:"column:email1"`
 	Email2     *string   `gorm:"column:email2"`
 	Email3     *string   `gorm:"column:email3"`
@@ -124,7 +126,7 @@ type ConfigsRow struct {
 func (ConfigsRow) TableName() string { return "configs" }
 
 type RepairsRow struct {
-	ID             string    `gorm:"column:id;primaryKey"`
+	Id             string    `gorm:"column:id;primaryKey"`
 	Seq            int       `gorm:"column:seq;->"`
 	Serial         string    `gorm:"column:serial"`
 	DevName        *string   `gorm:"column:dev_name"`
@@ -145,7 +147,7 @@ type RepairsRow struct {
 func (RepairsRow) TableName() string { return "repairs" }
 
 type WarrantiesRow struct {
-	ID              string    `gorm:"column:id;primaryKey"`
+	Id              string    `gorm:"column:id;primaryKey"`
 	Serial          string    `gorm:"column:serial"`
 	DevName         *string   `gorm:"column:dev_name"`
 	Product         *string   `gorm:"column:product"`
@@ -165,7 +167,7 @@ type WarrantiesRow struct {
 func (WarrantiesRow) TableName() string { return "warranties" }
 
 type LogDaysRow struct {
-	ID              string    `gorm:"column:id;primaryKey"`
+	Id              string    `gorm:"column:id;primaryKey"`
 	Serial          string    `gorm:"column:serial"`
 	Temp            float64   `gorm:"column:temp"`
 	TempDisplay     float64   `gorm:"column:temp_display"`
@@ -181,8 +183,8 @@ type LogDaysRow struct {
 	Battery         int       `gorm:"column:battery"`
 	TempInternal    *float64  `gorm:"column:temp_internal"`
 	ExtMemory       bool      `gorm:"column:ext_memory"`
-	DeviceID        *string   `gorm:"column:device_id"`
-	ProbeID         *string   `gorm:"column:probe_id"`
+	DeviceId        *string   `gorm:"column:device_id"`
+	ProbeId         *string   `gorm:"column:probe_id"`
 	CreateAt        time.Time `gorm:"column:create_at;autoCreateTime"`
 	UpdateAt        time.Time `gorm:"column:update_at;autoUpdateTime"`
 }
@@ -190,21 +192,21 @@ type LogDaysRow struct {
 func (LogDaysRow) TableName() string { return "log_days" }
 
 type NotificationsRow struct {
-	ID           string     `gorm:"column:id;primaryKey"`
+	Id           string     `gorm:"column:id;primaryKey"`
 	Serial       string     `gorm:"column:serial"`
 	Message      string     `gorm:"column:message"`
 	Detail       string     `gorm:"column:detail"`
 	Status       bool       `gorm:"column:status"`
-	DeliveredSSE bool       `gorm:"column:delivered_sse"`
-	DeliveredFCM bool       `gorm:"column:delivered_fcm"`
+	DeliveredSse bool       `gorm:"column:delivered_sse"`
+	DeliveredFcm bool       `gorm:"column:delivered_fcm"`
 	IsRead       bool       `gorm:"column:is_read"`
 	ReadAt       *time.Time `gorm:"column:read_at"`
 	Category     string     `gorm:"column:category"`
 	Severity     string     `gorm:"column:severity"`
-	DeviceID     *string    `gorm:"column:device_id"`
-	ProbeID      *string    `gorm:"column:probe_id"`
+	DeviceId     *string    `gorm:"column:device_id"`
+	ProbeId      *string    `gorm:"column:probe_id"`
 	Probe        *string    `gorm:"column:probe"`
-	SourceID     *string    `gorm:"column:source_id"`
+	SourceId     *string    `gorm:"column:source_id"`
 	CreateAt     time.Time  `gorm:"column:create_at;autoCreateTime"`
 	UpdateAt     time.Time  `gorm:"column:update_at;autoUpdateTime"`
 }
@@ -212,7 +214,7 @@ type NotificationsRow struct {
 func (NotificationsRow) TableName() string { return "notifications" }
 
 type LogDayArchiveRow struct {
-	ID              string    `gorm:"column:id;primaryKey"`
+	Id              string    `gorm:"column:id;primaryKey"`
 	Serial          string    `gorm:"column:serial"`
 	Temp            float64   `gorm:"column:temp"`
 	TempDisplay     float64   `gorm:"column:temp_display"`
@@ -228,8 +230,8 @@ type LogDayArchiveRow struct {
 	Battery         int       `gorm:"column:battery"`
 	TempInternal    *float64  `gorm:"column:temp_internal"`
 	ExtMemory       bool      `gorm:"column:ext_memory"`
-	DeviceID        *string   `gorm:"column:device_id"`
-	ProbeID         *string   `gorm:"column:probe_id"`
+	DeviceId        *string   `gorm:"column:device_id"`
+	ProbeId         *string   `gorm:"column:probe_id"`
 	CreateAt        time.Time `gorm:"column:create_at;autoCreateTime"`
 	UpdateAt        time.Time `gorm:"column:update_at;autoUpdateTime"`
 }
@@ -237,11 +239,11 @@ type LogDayArchiveRow struct {
 func (LogDayArchiveRow) TableName() string { return "log_day_archive" }
 
 type DeviceAuditRow struct {
-	ID         string          `gorm:"column:id;primaryKey"`
-	DeviceID   string          `gorm:"column:device_id"`
+	Id         string          `gorm:"column:id;primaryKey"`
+	DeviceId   string          `gorm:"column:device_id"`
 	StaticName string          `gorm:"column:static_name"`
 	Action     string          `gorm:"column:action"`
-	ActorID    *string         `gorm:"column:actor_id"`
+	ActorId    *string         `gorm:"column:actor_id"`
 	ActorName  *string         `gorm:"column:actor_name"`
 	ActorRole  *string         `gorm:"column:actor_role"`
 	Snapshot   json.RawMessage `gorm:"column:snapshot;type:jsonb"`
@@ -251,11 +253,11 @@ type DeviceAuditRow struct {
 func (DeviceAuditRow) TableName() string { return "device_audit" }
 
 type UserAuditRow struct {
-	ID         string          `gorm:"column:id;primaryKey"`
+	Id         string          `gorm:"column:id;primaryKey"`
 	EntityType string          `gorm:"column:entity_type"`
-	EntityID   string          `gorm:"column:entity_id"`
+	EntityId   string          `gorm:"column:entity_id"`
 	Action     string          `gorm:"column:action"`
-	ActorID    *string         `gorm:"column:actor_id"`
+	ActorId    *string         `gorm:"column:actor_id"`
 	ActorName  *string         `gorm:"column:actor_name"`
 	ActorRole  *string         `gorm:"column:actor_role"`
 	Snapshot   json.RawMessage `gorm:"column:snapshot;type:jsonb"`
@@ -265,7 +267,7 @@ type UserAuditRow struct {
 func (UserAuditRow) TableName() string { return "user_audit" }
 
 type FirmwaresRow struct {
-	ID          string    `gorm:"column:id;primaryKey"`
+	Id          string    `gorm:"column:id;primaryKey"`
 	Version     string    `gorm:"column:version"`
 	Name        string    `gorm:"column:name"`
 	Description *string   `gorm:"column:description"`
@@ -284,7 +286,7 @@ type ArchiveExportRow struct {
 	Month       time.Time `gorm:"column:month;primaryKey;type:date"`
 	RowCount    int64     `gorm:"column:row_count"`
 	ObjectKey   string    `gorm:"column:object_key"`
-	SHA256      string    `gorm:"column:sha256"`
+	Sha256      string    `gorm:"column:sha256"`
 	ExportedAt  time.Time `gorm:"column:exported_at"`
 }
 
@@ -300,9 +302,9 @@ type ArchiveRestoreRow struct {
 func (ArchiveRestoreRow) TableName() string { return "archive_restore" }
 
 type RestoredWindowRow struct {
-	ID          string     `gorm:"column:id;primaryKey"`
+	Id          string     `gorm:"column:id;primaryKey"`
 	SourceTable string     `gorm:"column:source_table"`
-	DeviceID    string     `gorm:"column:device_id"`
+	DeviceId    string     `gorm:"column:device_id"`
 	Month       time.Time  `gorm:"column:month;type:date"`
 	Status      string     `gorm:"column:status"`
 	RowCount    int64      `gorm:"column:row_count"`
@@ -316,13 +318,13 @@ type RestoredWindowRow struct {
 func (RestoredWindowRow) TableName() string { return "restored_window" }
 
 type ArchiveJobRunRow struct {
-	ID          string     `gorm:"column:id;primaryKey"`
+	Id          string     `gorm:"column:id;primaryKey"`
 	Job         string     `gorm:"column:job"`
 	SourceTable *string    `gorm:"column:source_table"`
 	Month       *time.Time `gorm:"column:month;type:date"`
 	Status      string     `gorm:"column:status"`
 	RowCount    *int64     `gorm:"column:row_count"`
-	SHA256      *string    `gorm:"column:sha256"`
+	Sha256      *string    `gorm:"column:sha256"`
 	Error       *string    `gorm:"column:error"`
 	StartedAt   time.Time  `gorm:"column:started_at"`
 	FinishedAt  *time.Time `gorm:"column:finished_at"`
@@ -332,8 +334,8 @@ func (ArchiveJobRunRow) TableName() string { return "archive_job_run" }
 
 type LegacySyncMapRow struct {
 	Entity          string    `gorm:"column:entity;primaryKey"`
-	LegacyID        string    `gorm:"column:legacy_id;primaryKey"`
-	TargetID        string    `gorm:"column:target_id"`
+	LegacyId        string    `gorm:"column:legacy_id;primaryKey"`
+	TargetId        string    `gorm:"column:target_id"`
 	LegacyUpdatedAt time.Time `gorm:"column:legacy_updated_at"`
 	Retired         bool      `gorm:"column:retired"`
 	CreateAt        time.Time `gorm:"column:create_at;autoCreateTime"`
@@ -343,7 +345,7 @@ type LegacySyncMapRow struct {
 func (LegacySyncMapRow) TableName() string { return "legacy_sync_map" }
 
 type DeviceEventsRow struct {
-	ID         string          `gorm:"column:id;primaryKey"`
+	Id         string          `gorm:"column:id;primaryKey"`
 	Serial     string          `gorm:"column:serial"`
 	OccurredAt time.Time       `gorm:"column:occurred_at"`
 	Severity   string          `gorm:"column:severity"`
@@ -360,7 +362,7 @@ func (DeviceEventsRow) TableName() string { return "device_events" }
 type DeviceHealthRow struct {
 	Serial     string    `gorm:"column:serial;primaryKey"`
 	ReportedAt time.Time `gorm:"column:reported_at;primaryKey"`
-	RSSI       *int      `gorm:"column:rssi"`
+	Rssi       *int      `gorm:"column:rssi"`
 	FreeHeap   *int      `gorm:"column:free_heap"`
 	Uptime     *int      `gorm:"column:uptime"`
 	Battery    *int      `gorm:"column:battery"`
@@ -377,22 +379,22 @@ func newID(id *string) {
 	}
 }
 
-func (r *DevicesRow) BeforeCreate(*gorm.DB) error           { newID(&r.ID); return nil }
-func (r *HardwareRow) BeforeCreate(*gorm.DB) error          { newID(&r.ID); return nil }
-func (r *DeviceAssignmentsRow) BeforeCreate(*gorm.DB) error { newID(&r.ID); return nil }
-func (r *ProbesRow) BeforeCreate(*gorm.DB) error            { newID(&r.ID); return nil }
-func (r *ConfigsRow) BeforeCreate(*gorm.DB) error           { newID(&r.ID); return nil }
-func (r *RepairsRow) BeforeCreate(*gorm.DB) error           { newID(&r.ID); return nil }
-func (r *WarrantiesRow) BeforeCreate(*gorm.DB) error        { newID(&r.ID); return nil }
-func (r *LogDaysRow) BeforeCreate(*gorm.DB) error           { newID(&r.ID); return nil }
-func (r *NotificationsRow) BeforeCreate(*gorm.DB) error     { newID(&r.ID); return nil }
-func (r *LogDayArchiveRow) BeforeCreate(*gorm.DB) error     { newID(&r.ID); return nil }
-func (r *DeviceAuditRow) BeforeCreate(*gorm.DB) error       { newID(&r.ID); return nil }
-func (r *UserAuditRow) BeforeCreate(*gorm.DB) error         { newID(&r.ID); return nil }
-func (r *FirmwaresRow) BeforeCreate(*gorm.DB) error         { newID(&r.ID); return nil }
-func (r *RestoredWindowRow) BeforeCreate(*gorm.DB) error    { newID(&r.ID); return nil }
-func (r *ArchiveJobRunRow) BeforeCreate(*gorm.DB) error     { newID(&r.ID); return nil }
-func (r *DeviceEventsRow) BeforeCreate(*gorm.DB) error      { newID(&r.ID); return nil }
+func (r *DevicesRow) BeforeCreate(*gorm.DB) error           { newID(&r.Id); return nil }
+func (r *HardwareRow) BeforeCreate(*gorm.DB) error          { newID(&r.Id); return nil }
+func (r *DeviceAssignmentsRow) BeforeCreate(*gorm.DB) error { newID(&r.Id); return nil }
+func (r *ProbesRow) BeforeCreate(*gorm.DB) error            { newID(&r.Id); return nil }
+func (r *ConfigsRow) BeforeCreate(*gorm.DB) error           { newID(&r.Id); return nil }
+func (r *RepairsRow) BeforeCreate(*gorm.DB) error           { newID(&r.Id); return nil }
+func (r *WarrantiesRow) BeforeCreate(*gorm.DB) error        { newID(&r.Id); return nil }
+func (r *LogDaysRow) BeforeCreate(*gorm.DB) error           { newID(&r.Id); return nil }
+func (r *NotificationsRow) BeforeCreate(*gorm.DB) error     { newID(&r.Id); return nil }
+func (r *LogDayArchiveRow) BeforeCreate(*gorm.DB) error     { newID(&r.Id); return nil }
+func (r *DeviceAuditRow) BeforeCreate(*gorm.DB) error       { newID(&r.Id); return nil }
+func (r *UserAuditRow) BeforeCreate(*gorm.DB) error         { newID(&r.Id); return nil }
+func (r *FirmwaresRow) BeforeCreate(*gorm.DB) error         { newID(&r.Id); return nil }
+func (r *RestoredWindowRow) BeforeCreate(*gorm.DB) error    { newID(&r.Id); return nil }
+func (r *ArchiveJobRunRow) BeforeCreate(*gorm.DB) error     { newID(&r.Id); return nil }
+func (r *DeviceEventsRow) BeforeCreate(*gorm.DB) error      { newID(&r.Id); return nil }
 
 // Models lists every table.
 func Models() []any {

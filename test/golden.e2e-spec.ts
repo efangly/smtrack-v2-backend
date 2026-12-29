@@ -41,12 +41,19 @@ const ISO_MS = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/g;
 /** ค่าที่ขึ้นกับการบีบอัดของแต่ละภาษา */
 const VOLATILE_KEYS = new Set(['sizeBytes', 'sha256']);
 
-const ids = new Map<string, string>();
-const normalize = (value: unknown, key = ''): unknown => {
+/** เลข <idN> นับใหม่ทุกครั้งที่เทียบ — ข้อหนึ่งตกแล้วข้ออื่นต้องไม่ตกตาม */
+const normalize = (value: unknown): unknown => replace(value, '', new Map<string, string>());
+
+const replace = (value: unknown, key: string, ids: Map<string, string>): unknown => {
   if (VOLATILE_KEYS.has(key) && value != null) return `<${key}>`;
-  if (Array.isArray(value)) return value.map((item) => normalize(item));
+  if (Array.isArray(value)) return value.map((item) => replace(item, '', ids));
   if (value && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, normalize(v, k)]));
+    return Object.fromEntries(
+      Object.entries(value)
+        // ลำดับ key ไม่ใช่สัญญาของ API แต่เลข <idN> ขึ้นกับลำดับที่เจอ
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([k, v]) => [k, replace(v, k, ids)]),
+    );
   }
   if (typeof value !== 'string') return value;
   return value.replace(ISO_MS, '<time>').replace(UUID, (id) => {
