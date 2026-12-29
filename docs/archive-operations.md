@@ -94,4 +94,3 @@ Limits to know before you start:
 - Verified against real TimescaleDB 17 and an S3-compatible store (adobe/s3mock) by `bash scripts/test-backup.sh` (28 checks + 22 e2e). Not yet run against the production MinIO/S3 or a multi-replica deployment. The `minio/minio:RELEASE.2025-04-22T22-12-26Z` image pinned in `docker-compose.yml` can no longer be pulled (removed from Docker Hub and quay.io), so the compose stack's object storage needs a replacement image.
 - On-demand restore covers `log_days` only. `notifications`, `device_audit`, `user_audit` are archived as evidence and have no read-back path.
 - No per-user rate limit on requests that trigger a restore (there is no throttler in the project). Abuse is bounded by one restore per (install point, month), 2 concurrent restores per pod and a 6-month cap per request.
-- `partner-api-key-cleanup` still uses in-process `@Cron` and runs on every replica.

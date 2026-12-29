@@ -10,16 +10,14 @@ import { PrismaClient } from '../../src/generated/prisma/client';
  * - devices.tenant_id ที่ยังเป็น null → tenant ของ department_id
  * - snapshot ของ device ใน device_audit/user_audit ที่ยังไม่มี tenantId → เติมค่าเดียวกัน
  *   (diff คำนวณตอนอ่าน ADR-0001 — ไม่เติมแล้วการแก้ครั้งถัดไปจะโชว์ว่า tenantId ถูกเพิ่ม ทั้งที่ไม่มีใครแก้)
- * - partner_api_key_departments_legacy → partner_api_key_tenants (key เดิมเห็นทั้ง tenant ของ ward ที่เคยได้)
  *
- * รันซ้ำได้: แตะเฉพาะแถวที่ยังไม่มี tenant และ insert partner tenant แบบข้ามตัวซ้ำ
+ * รันซ้ำได้: แตะเฉพาะแถวที่ยังไม่มี tenant
  * `--dry-run` นับอย่างเดียวไม่เขียน
  */
 
 interface Summary {
   devicesUpdated: number;
   auditSnapshotsUpdated: number;
-  partnerTenantsCreated: number;
   unmappedDepartments: string[];
 }
 
@@ -75,38 +73,6 @@ async function backfillDevices(
   return { devicesUpdated, auditSnapshotsUpdated, unmappedDepartments: [...unmapped].sort() };
 }
 
-async function backfillPartnerKeys(
-  target: PrismaClient,
-  tenantOf: Map<string, string>,
-  dryRun: boolean,
-  unmapped: Set<string>,
-): Promise<number> {
-  const legacy = await target.partnerApiKeyDepartmentsLegacy.findMany({
-    select: { keyId: true, departmentId: true },
-  });
-  const existing = await target.partnerApiKeyTenants.findMany({
-    select: { keyId: true, tenantId: true },
-  });
-  const seen = new Set(existing.map((e) => `${e.keyId}:${e.tenantId}`));
-
-  let created = 0;
-  for (const row of legacy) {
-    const tenantId = tenantOf.get(row.departmentId);
-    if (!tenantId) {
-      unmapped.add(row.departmentId);
-      continue;
-    }
-    const key = `${row.keyId}:${tenantId}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    created += 1;
-    if (!dryRun) {
-      await target.partnerApiKeyTenants.create({ data: { keyId: row.keyId, tenantId } });
-    }
-  }
-  return created;
-}
-
 async function main(): Promise<void> {
   const authUrl = process.env.AUTH_DATABASE_URL;
   if (!authUrl) throw new Error('AUTH_DATABASE_URL is required (auth-service DB)');
@@ -123,16 +89,13 @@ async function main(): Promise<void> {
     console.log(`  auth-service departments: ${tenantOf.size}`);
 
     const devices = await backfillDevices(target, tenantOf, dryRun);
-    const unmapped = new Set(devices.unmappedDepartments);
-    const partnerTenantsCreated = await backfillPartnerKeys(target, tenantOf, dryRun, unmapped);
 
     console.log(`  devices: updated=${devices.devicesUpdated}`);
     console.log(`  audit snapshots: updated=${devices.auditSnapshotsUpdated}`);
-    console.log(`  partner key tenants: created=${partnerTenantsCreated}`);
-    if (unmapped.size > 0) {
+    if (devices.unmappedDepartments.length > 0) {
       // ไม่เดา tenant ให้ — แถวเหล่านี้ยังเห็นได้เฉพาะ SUPER/SERVICE จนกว่าจะแก้ department ให้ถูก
       console.warn(
-        `  departments not found in auth-service (left untouched): ${[...unmapped].sort().join(', ')}`,
+        `  departments not found in auth-service (left untouched): ${devices.unmappedDepartments.join(', ')}`,
       );
     }
     console.log('backfill done.');

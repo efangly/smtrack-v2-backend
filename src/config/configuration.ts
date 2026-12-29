@@ -37,8 +37,6 @@ export interface AppConfig {
   deviceSecret: string;
   /** tenant ของข้อมูล demo ที่ role GUEST เห็นได้ — ไม่ตั้ง = GUEST เข้าไม่ได้ */
   guestTenantId?: string;
-  /** Partner API (third-party) gRPC listen address — ดู grpc.config.ts */
-  grpcUrl: string;
   archive: {
     s3: {
       endpoint?: string;
@@ -121,7 +119,6 @@ export default (): AppConfig => ({
   jwtSecret: process.env.JWT_SECRET ?? '',
   deviceSecret: process.env.DEVICE_SECRET ?? '',
   guestTenantId: process.env.GUEST_TENANT_ID?.trim() || undefined,
-  grpcUrl: process.env.GRPC_URL ?? '0.0.0.0:50051',
   archive: {
     s3: {
       endpoint: process.env.ARCHIVE_S3_ENDPOINT || undefined,

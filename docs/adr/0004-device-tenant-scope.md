@@ -50,8 +50,6 @@ public reads would cross tenants.
   department actually belongs to that tenant. It trusts the form.
 - Repairs and warranties belong to a box, which has no tenant while in stock or in repair, so
   they are now SUPER/SERVICE only.
-- Partner API keys are scoped by tenant (`ListDevicesByTenant`). Existing ward allowlists are
-  converted by the backfill script, which widens each key to the whole tenant of its wards.
 - An unread count pushed over SSE is recomputed per subscriber scope, because a tenant-wide or
   multi-department user needs their own total, not the count of the department where the event
   happened.
