@@ -4,11 +4,14 @@ package metrics
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
+
+	"github.com/efangly/smtrack-backend/internal/core/domain"
 )
 
 var (
@@ -42,6 +45,35 @@ func Ingest(since time.Time, serial string) {
 
 func Delivery(channel string, err error) {
 	delivery.Add(context.Background(), 1, metric.WithAttributes(attribute.String("channel", channel), status(err)))
+}
+
+// ObserveArchive reports how far behind the archive job is.
+func ObserveArchive(status func(context.Context) (domain.ArchiveStatus, error)) {
+	overdue, _ := meter.Int64ObservableGauge("smtrack_archive_overdue_months")
+	pending, _ := meter.Int64ObservableGauge("smtrack_archive_pending_months")
+	last, _ := meter.Int64ObservableGauge("smtrack_archive_last_success_timestamp")
+	_, err := meter.RegisterCallback(func(ctx context.Context, o metric.Observer) error {
+		s, err := status(ctx)
+		if err != nil {
+			// A metric must not take anything down: an absence alert covers it.
+			slog.Warn("archive status metric skipped", "error", err.Error())
+			return nil
+		}
+		for _, t := range s.Tables {
+			attrs := metric.WithAttributes(attribute.String("table", t.Table))
+			o.ObserveInt64(overdue, int64(len(t.OverdueMonths)), attrs)
+			o.ObserveInt64(pending, int64(len(t.PendingMonths)), attrs)
+		}
+		var at int64
+		if s.LastSuccessfulRunAt != nil {
+			at = s.LastSuccessfulRunAt.Unix()
+		}
+		o.ObserveInt64(last, at)
+		return nil
+	}, overdue, pending, last)
+	if err != nil {
+		slog.Warn("archive metrics not registered", "error", err.Error())
+	}
 }
 
 // Stream counts an SSE connection; call the result when it closes.

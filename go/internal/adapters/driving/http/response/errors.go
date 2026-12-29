@@ -12,15 +12,6 @@ import (
 	"github.com/efangly/smtrack-backend/pkg/jsontime"
 )
 
-// RestoreInProgress is not a failure: the data is coming back from the archive
-// and the client should ask again.
-type RestoreInProgress struct {
-	Message           string
-	RetryAfterSeconds int
-}
-
-func (e *RestoreInProgress) Error() string { return e.Message }
-
 type failure struct {
 	Message any  `json:"message,omitempty"`
 	Success bool `json:"success"`
@@ -39,12 +30,12 @@ var statusByKind = map[domain.Kind]int{
 
 // ErrorHandler turns any error into the response NestJS gave for it.
 func ErrorHandler(c fiber.Ctx, err error) error {
-	var restore *RestoreInProgress
+	var restore *domain.RestoreInProgress
 	if errors.As(err, &restore) {
 		c.Set(fiber.HeaderRetryAfter, strconv.Itoa(restore.RetryAfterSeconds))
 		return c.Status(fiber.StatusAccepted).JSON(fiber.Map{
 			"success":           true,
-			"message":           restore.Message,
+			"message":           restore.Error(),
 			"data":              nil,
 			"retryAfterSeconds": restore.RetryAfterSeconds,
 			"statusCode":        fiber.StatusAccepted,

@@ -66,6 +66,8 @@ telemetry ingest (MQTT, HTTP, RabbitMQ), device online/offline, notification + f
 ### 4. รายงานและ archive
 graph, logday, mobile, archive export/restore, restored window, `archive-job`
 
+**สถานะ:** ขั้น 4 เสร็จแล้ว contract test ผ่านทั้งชุด (194 ข้อ, golden 101) และไฟล์ archive ตรงกับของ Node
+
 ### 5. สลับ
 1. contract test เขียวทั้งชุด และ load test ทาง ingest
 2. deploy Go แทน v2, เปลี่ยน Node เป็น legacy worker, ล้าง cache ใน Redis DB ของ v2

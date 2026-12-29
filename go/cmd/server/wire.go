@@ -16,9 +16,11 @@ import (
 	"github.com/efangly/smtrack-backend/internal/adapters/driving/http/stream"
 	mqttadapter "github.com/efangly/smtrack-backend/internal/adapters/driving/mqtt"
 	rmqadapter "github.com/efangly/smtrack-backend/internal/adapters/driving/rabbitmq"
+	"github.com/efangly/smtrack-backend/internal/adapters/metrics"
 	"github.com/efangly/smtrack-backend/internal/adapters/wire"
 	"github.com/efangly/smtrack-backend/internal/core/domain"
 	"github.com/efangly/smtrack-backend/internal/core/services"
+	"github.com/efangly/smtrack-backend/internal/wiring"
 )
 
 // application is everything that runs beside the HTTP listener.
@@ -40,6 +42,11 @@ func build(cfg config.Config, db *gorm.DB) (*application, error) {
 		return nil, err
 	}
 	firmwareFiles, err := storage.New(cfg.Firmware)
+	if err != nil {
+		return nil, err
+	}
+
+	job, err := wiring.Archive(cfg, db)
 	if err != nil {
 		return nil, err
 	}
@@ -67,10 +74,16 @@ func build(cfg config.Config, db *gorm.DB) (*application, error) {
 	bus.Subscribe(audit.RecordDevice, domain.DeviceChanged)
 	bus.Subscribe(audit.RecordUser, domain.DeviceChanged, domain.ProbeChanged, domain.ConfigChanged,
 		domain.RepairChanged, domain.WarrantyChanged)
-	telemetry := &services.Telemetry{Logs: database.NewLogs(db), Assign: assign, Probes: probes, Cache: redis, Bus: bus}
+	archived := database.NewLogArchive(db)
+	telemetry := &services.Telemetry{Logs: database.NewLogs(db), Assign: assign, Probes: probes, Cache: redis, Bus: bus,
+		Devices: deviceRows, Archived: archived, Restored: job.Restored}
 	notifications := &services.Notifications{Rows: database.NewNotifications(db), Devices: deviceRows, Assign: assign,
 		Probes: probes, Cache: redis, Publisher: publisher, Pusher: pusher, Streams: hub, PushEnabled: cfg.PushEnabled}
 	diag := &services.Diag{Events: database.NewDeviceEvents(db), Health: database.NewDeviceHealth(db), Hardware: hardware}
+	reports := &services.Reports{Devices: deviceRows, Probes: probeRows, Logs: database.NewLogs(db), Archived: archived,
+		Rows: database.NewReports(db), Assign: assign, Restored: job.Restored, Notices: notifications, Cache: redis}
+	archiveStatus := &services.ArchiveStatus{Job: job}
+	metrics.ObserveArchive(archiveStatus.Get)
 	streams := &services.Streams{Assign: assign, Out: hub}
 	hub.Unread = notifications.UnreadCount
 	if !cfg.PushEnabled {
@@ -96,6 +109,8 @@ func build(cfg config.Config, db *gorm.DB) (*application, error) {
 		Notifications: &handlers.Notifications{Notifications: notifications},
 		Diag:          &handlers.Diag{Diag: diag},
 		Streams:       &handlers.Streams{Hub: hub},
+		Reports:       &handlers.Reports{Reports: reports, Assign: assign},
+		Backup:        &handlers.Backup{Archive: job.Archive, Status: archiveStatus},
 	}
 
 	var subscriber *mqttadapter.Subscriber

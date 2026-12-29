@@ -78,3 +78,28 @@ func NewDeviceHealth(db *gorm.DB) ports.Store[domain.DeviceHealth] {
 	return newStore(db, func(r DeviceHealthRow) domain.DeviceHealth { return domain.DeviceHealth(r) },
 		func(e domain.DeviceHealth) DeviceHealthRow { return DeviceHealthRow(e) })
 }
+
+func NewLogArchive(db *gorm.DB) ports.Store[domain.LogDay] {
+	return newStore(db, func(r LogDayArchiveRow) domain.LogDay { return domain.LogDay(r) },
+		func(e domain.LogDay) LogDayArchiveRow { return LogDayArchiveRow(e) })
+}
+
+func NewArchiveExports(db *gorm.DB) ports.Store[domain.ArchiveExport] {
+	return newStore(db, func(r ArchiveExportRow) domain.ArchiveExport { return domain.ArchiveExport(r) },
+		func(e domain.ArchiveExport) ArchiveExportRow { return ArchiveExportRow(e) })
+}
+
+func NewArchiveRestores(db *gorm.DB) ports.Store[domain.ArchiveRestore] {
+	return newStore(db, func(r ArchiveRestoreRow) domain.ArchiveRestore { return domain.ArchiveRestore(r) },
+		func(e domain.ArchiveRestore) ArchiveRestoreRow { return ArchiveRestoreRow(e) })
+}
+
+func NewRestoredWindows(db *gorm.DB) ports.Store[domain.RestoredWindow] {
+	return newStore(db, func(r RestoredWindowRow) domain.RestoredWindow { return domain.RestoredWindow(r) },
+		func(e domain.RestoredWindow) RestoredWindowRow { return RestoredWindowRow(e) })
+}
+
+func NewArchiveRuns(db *gorm.DB) ports.Store[domain.ArchiveJobRun] {
+	return newStore(db, func(r ArchiveJobRunRow) domain.ArchiveJobRun { return domain.ArchiveJobRun(r) },
+		func(e domain.ArchiveJobRun) ArchiveJobRunRow { return ArchiveJobRunRow(e) })
+}

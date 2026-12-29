@@ -19,6 +19,10 @@ type Telemetry struct {
 	Probes *Probes
 	Cache  ports.Cache
 	Bus    *Bus
+	// Archived and Restored serve logs older than the database keeps.
+	Devices  ports.Store[domain.Device]
+	Archived ports.Store[domain.LogDay]
+	Restored *Restored
 }
 
 // Ingest stores one reading, stamped with the position and probe it was taken
@@ -156,7 +160,84 @@ func (s *Telemetry) Find(ctx context.Context, q TelemetryQuery, p domain.PageReq
 	if to != nil {
 		where = append(where, domain.AtMost("SendTime", *to))
 	}
-	return paginate(ctx, s.Logs, domain.Query{Where: where, OrderBy: "SendTime", Desc: true}, p)
+	newest := domain.Query{Where: where, OrderBy: "SendTime", Desc: true}
+
+	archived, err := s.archiveQuery(ctx, q, from, to, scope)
+	if err != nil {
+		return none, err
+	}
+	if archived == nil {
+		return paginate(ctx, s.Logs, newest, p)
+	}
+
+	// Newest first: the database's rows, then the archive's, which are all
+	// older than what has been dropped.
+	hot, err := s.Logs.Count(ctx, where...)
+	if err != nil {
+		return none, err
+	}
+	old, err := s.Archived.Count(ctx, archived.Where...)
+	if err != nil {
+		return none, err
+	}
+	data := []domain.LogDay{}
+	if p.Offset() < hot {
+		newest.Offset, newest.Limit = p.Offset(), min(p.Limit, hot-p.Offset())
+		if data, err = s.Logs.Find(ctx, newest); err != nil {
+			return none, err
+		}
+	}
+	if remaining := p.Limit - len(data); remaining > 0 {
+		archived.Offset, archived.Limit = max(0, p.Offset()-hot), remaining
+		rows, err := s.Archived.Find(ctx, *archived)
+		if err != nil {
+			return none, err
+		}
+		data = append(data, rows...)
+	}
+	return domain.NewPage(data, hot+old, p), nil
+}
+
+// archiveQuery restores the old part of one position's range if asked for, and
+// says how to read it. nil means the database alone answers.
+func (s *Telemetry) archiveQuery(ctx context.Context, q TelemetryQuery, from, to *time.Time, scope domain.Scope) (*domain.Query, error) {
+	if q.DeviceID == "" {
+		return nil, nil
+	}
+	end := time.Now().UTC()
+	if to != nil {
+		end = *to
+	}
+	boundary := domain.HotWindowStart(time.Now())
+	if from == nil {
+		if end.Before(boundary) {
+			return nil, domain.NewError(domain.KindInvalid, "ต้องระบุ from ด้วย เมื่อ to อยู่นอกช่วงที่เก็บไว้ในฐานข้อมูลหลัก")
+		}
+		return nil, nil
+	}
+	if !from.Before(boundary) {
+		return nil, nil
+	}
+	if !scope.Global {
+		d, err := s.Devices.One(ctx, domain.Query{Where: []domain.Cond{byID(q.DeviceID)}})
+		if isKind(err, domain.KindNotFound) || (err == nil && !scope.CanAccess(d.Place())) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	if err := s.Restored.EnsureRange(ctx, q.DeviceID, *from, end); err != nil {
+		return nil, err
+	}
+	where := []domain.Cond{domain.Is("DeviceId", q.DeviceID), domain.AtLeast("SendTime", *from), domain.AtMost("SendTime", end)}
+	if q.ProbeID != "" {
+		where = append(where, domain.Is("ProbeId", q.ProbeID))
+	}
+	if q.Probe != "" {
+		where = append(where, domain.Is("Probe", q.Probe))
+	}
+	return &domain.Query{Where: where, OrderBy: "SendTime", Desc: true}, nil
 }
 
 func (s *Telemetry) Update(ctx context.Context, id string, in domain.Patch) (domain.LogDay, error) {

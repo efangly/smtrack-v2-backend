@@ -93,6 +93,12 @@ var (
 		Schema{{Name: "range", Enum: []string{"1d", "7d", "30d", "custom"}}},
 		optional(ISODate, "from", "to"),
 	)
+	GraphQuery = join(
+		Schema{{Name: "range", Enum: []string{"1d", "7d", "30d", "custom"}}},
+		optional(ISODate, "from", "to"),
+		Schema{{Name: "probeId", Type: UUID}},
+	)
+	MobileQuery       = optional(String, "deviceId")
 	NotificationQuery = optional(String, "filter", "category", "severity")
 	DiagEventsQuery   = join(
 		optional(String, "serial"),

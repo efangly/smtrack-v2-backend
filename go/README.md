@@ -7,7 +7,8 @@
 | 1 โครง | config, log, envelope/error, JWT + scope, health, OTel, goose, GORM model |
 | 2 จัดการอุปกรณ์ | device (swap, assignment, audit), probe, config, adjust, repair, warranty, firmware, user audit |
 | 3 ingest / real-time | telemetry (MQTT, HTTP, RabbitMQ), online/offline, notification + fan-out, SSE, device-diag |
-| 4 รายงาน / archive | ยังไม่เริ่ม |
+| 4 รายงาน / archive | graph, logday, mobile, backup export/restore, restored window, `archive-job`, `/health/archive` |
+| 5 สลับ | ยังไม่เริ่ม |
 
 ## คำสั่ง
 
@@ -43,7 +44,16 @@ SERVER_CMD="$PWD/go/bin/server" npx jest --config ./test/jest-e2e.json --ci
 
 ดู [test/blackbox/README.md](../test/blackbox/README.md)
 
-หลังขั้น 3 เทสที่ยังไม่ผ่านเป็นของขั้น 4 ทั้งหมด: `analytics`, `backup-archive`, `ondemand-restore`, `mobile`, หนึ่งข้อใน `device-swap` (`/logday`, `/graph`) และ golden 12 รายการ (logday summary, graph, mobile, backup)
+ต่อท้ายด้วย `ARCHIVE_JOB_CMD="$PWD/go/bin/archive-job"` (build จาก `./cmd/archive-job`) เพื่อให้เทส archive เรียก CLI ของ Go
+
+หลังขั้น 4 ผ่านทั้งชุด: 194 ข้อ และ golden 101 รายการ
+
+## archive-job
+
+คำสั่ง option และ exit code เหมือน `src/cli/archive-job.ts` ไฟล์ CSV ตรงกับของ Node ทุก byte และใช้ advisory lock ชื่อเดียวกัน จึงไม่ทำงานซ้อนกันระหว่างสลับ
+ตอนสลับต้องแก้ CronJob จาก `node dist/cli/archive-job <คำสั่ง>` เป็น `archive-job <คำสั่ง>`
+
+**บั๊กที่พอร์ตมาจากของเดิม (ยังไม่แก้):** เดือนที่ archive และ drop ไปแล้ว ถ้ามีแถวมาช้าจำนวนไม่น้อยกว่าในไฟล์เดิม ระบบจะเขียนทับไฟล์ด้วยแถวใหม่แทนการผสาน
 
 ## ทางรับข้อความ
 

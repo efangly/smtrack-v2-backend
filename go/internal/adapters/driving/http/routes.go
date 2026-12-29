@@ -24,6 +24,8 @@ type API struct {
 	Notifications *handlers.Notifications
 	Diag          *handlers.Diag
 	Streams       *handlers.Streams
+	Reports       *handlers.Reports
+	Backup        *handlers.Backup
 }
 
 func (a *API) register(r fiber.Router) {
@@ -43,6 +45,19 @@ func (a *API) register(r fiber.Router) {
 	r.Post("/logday", device, a.Telemetry.Ingest)
 	r.Put("/logday/:id", user, provider, a.Telemetry.Update)
 	r.Delete("/logday/:id", user, provider, a.Telemetry.Delete)
+
+	r.Get("/logday/:serialOrName", user, a.Reports.Summary)
+	r.Get("/graph/:serialOrName", user, a.Reports.Graph)
+	r.Get("/mobile", user, a.Reports.MobileNotifications)
+	r.Get("/mobile/department/:departmentId", user, a.Reports.MobileDepartment)
+	r.Get("/mobile/device/:serialOrName/graph", user, a.Reports.MobileGraph)
+
+	r.Get("/backup/months", user, provider, a.Backup.Months)
+	r.Post("/backup/exports/:month", user, provider, a.Backup.Export)
+	r.Post("/backup/restores/:month", user, provider, a.Backup.Restore)
+	r.Delete("/backup/restores/:month", user, provider, a.Backup.Remove)
+	// Monitoring reads this without a login.
+	r.Get("/health/archive", a.Backup.Health)
 
 	r.Post("/notifications", device, a.Notifications.Create)
 	r.Get("/notifications", user, a.Notifications.List)

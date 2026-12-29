@@ -66,7 +66,7 @@ func TestGuardsAndEnvelope(t *testing.T) {
 	a.Get("/t/plain", middleware.RequireUser(auth), ok)
 	a.Get("/t/invalid", func(fiber.Ctx) error { return domain.Invalid("a must be a string", "b is required") })
 	a.Get("/t/restore", func(fiber.Ctx) error {
-		return &response.RestoreInProgress{Message: "wait", RetryAfterSeconds: 5}
+		return &domain.RestoreInProgress{RetryAfterSeconds: 5}
 	})
 
 	token := func(role string) string {
