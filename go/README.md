@@ -53,7 +53,7 @@ SERVER_CMD="$PWD/go/bin/server" npx jest --config ./test/jest-e2e.json --ci
 คำสั่ง option และ exit code เหมือน `src/cli/archive-job.ts` ไฟล์ CSV ตรงกับของ Node ทุก byte และใช้ advisory lock ชื่อเดียวกัน จึงไม่ทำงานซ้อนกันระหว่างสลับ
 ตอนสลับต้องแก้ CronJob จาก `node dist/cli/archive-job <คำสั่ง>` เป็น `archive-job <คำสั่ง>`
 
-**บั๊กที่พอร์ตมาจากของเดิม (ยังไม่แก้):** เดือนที่ archive และ drop ไปแล้ว ถ้ามีแถวมาช้าจำนวนไม่น้อยกว่าในไฟล์เดิม ระบบจะเขียนทับไฟล์ด้วยแถวใหม่แทนการผสาน
+เดือนที่เคย archive แล้ว เมื่อ export ซ้ำจะผสานกับไฟล์เดิมเสมอ (แถวใน DB ชนะเมื่อ id ซ้ำ)
 
 ## ทางรับข้อความ
 

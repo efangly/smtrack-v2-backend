@@ -197,10 +197,11 @@ describe('ArchiveExportService', () => {
       expect(prisma.archiveExport.upsert).not.toHaveBeenCalled();
     });
 
-    it('export ซ้ำเมื่อ DB มีแถวครบหรือมากกว่า: export ปกติ และบันทึกเวลาเริ่ม export เป็น exportedAt', async () => {
+    it('ไฟล์เดิมหายแต่ DB ยังมีแถวครบ: export จาก DB ใหม่ และบันทึกเวลาเริ่ม export เป็น exportedAt', async () => {
       jest.useFakeTimers().setSystemTime(new Date('2026-02-01T03:00:00.000Z'));
       mockDb({ defaultCount: 2 });
       prisma.archiveExport.findUnique.mockResolvedValue({ rowCount: BigInt(2) });
+      storage.exists.mockResolvedValue(false);
 
       await service.exportMonth('2026-01');
 
@@ -213,7 +214,7 @@ describe('ArchiveExportService', () => {
       jest.useRealTimers();
     });
 
-    describe('ผสาน (chunk ถูก drop บางส่วนแล้วมีแถวใหม่ของเดือนเก่าเข้ามา)', () => {
+    describe('ผสาน (เดือนที่เคย archive แล้ว)', () => {
       const gz = () => Readable.from([gzipSync(Buffer.from('id,serial\nold,SN-1\n'))]);
 
       /** เส้นทางผสานคุยผ่าน client เดียว: BEGIN, CREATE TEMP, COPY IN, นับ, COPY OUT, COMMIT */
@@ -257,6 +258,17 @@ describe('ArchiveExportService', () => {
         expect(prisma.archiveExport.upsert).toHaveBeenCalledWith(
           expect.objectContaining({ update: expect.objectContaining({ rowCount: BigInt(6) }) }),
         );
+      });
+
+      it('แถวใน DB ไม่น้อยกว่าไฟล์เดิมก็ยังผสาน — แถวมาช้าต้องไม่เขียนทับของเก่าที่ drop ไปแล้ว', async () => {
+        mockDb({ defaultCount: 2 });
+        prisma.archiveExport.findUnique.mockResolvedValue({ rowCount: BigInt(1) });
+        mockMergeClient({ expected: '3', csv: csv(3) });
+
+        const meta = await service.exportMonth('2026-01');
+
+        expect(clientQuery).toHaveBeenCalledWith('BEGIN ISOLATION LEVEL REPEATABLE READ');
+        expect(meta.rowCount).toBe(3);
       });
 
       it('อ่านลำดับคอลัมน์ของไฟล์เดิมจาก meta (ไม่ใช่ลำดับปัจจุบัน)', async () => {

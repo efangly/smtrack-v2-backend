@@ -130,15 +130,22 @@ func (s *Archive) ExportMonth(ctx context.Context, month, table string) (domain.
 	if err != nil {
 		return none, err
 	}
-	// Fewer rows than the file means the database was trimmed and then got late
-	// rows: the file has to be merged, not overwritten.
+	// An archived month is always merged with its file: once chunks are dropped,
+	// late rows can be as many as the file's, so counting cannot tell whether the
+	// old ones are still here. Only a lost file, with the database complete, is
+	// written afresh.
 	merge := false
 	if existing != nil {
-		n, err := s.DB.CountRows(ctx, t, from, to)
-		if err != nil {
+		if merge, err = s.Objects.Exists(ctx, key); err != nil {
 			return none, err
 		}
-		merge = n < int(existing.RowCount)
+		if !merge {
+			n, err := s.DB.CountRows(ctx, t, from, to)
+			if err != nil {
+				return none, err
+			}
+			merge = n < int(existing.RowCount)
+		}
 	}
 
 	// Late rows are found by create_at, so this is taken before reading.
